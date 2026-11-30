@@ -695,6 +695,15 @@ button.btn:is([data-action="redo"],[data-action="retryTask"],[data-action="redoC
 .finding-number{display:inline-flex;align-items:center;justify-content:center;align-self:start;min-width:1.7em;min-height:1.7em;padding:2px 7px;background:#dce8ff;color:#17458e;border:1px solid #b4c9ef;border-radius:9px;font-weight:850;font-variant-numeric:tabular-nums;line-height:1.2}
 .finding-content{min-width:0}
 @media(max-width:720px){.findings-group .findings-note{padding:12px;gap:10px}}
+
+/* Distinct colors for the three primary workspace destinations. */
+#navHome{--nav-ink:#1d4ed8;--nav-bg:#eff6ff;--nav-hover:#dbeafe}
+#navReader{--nav-ink:#166534;--nav-bg:#f0fdf4;--nav-hover:#dcfce7}
+#navFindings{--nav-ink:#6d28d9;--nav-bg:#f5f3ff;--nav-hover:#ede9fe}
+:is(#navHome,#navReader,#navFindings){color:var(--nav-ink);background:var(--nav-bg);margin-bottom:6px;box-shadow:inset 4px 0 0 var(--nav-ink)}
+:is(#navHome,#navReader,#navFindings):hover{color:var(--nav-ink);background:var(--nav-hover)}
+:is(#navHome,#navReader,#navFindings).active{color:var(--nav-ink);background:var(--nav-hover);box-shadow:inset 0 0 0 2px var(--nav-ink)}
+:is(#navHome,#navReader,#navFindings):focus-visible{outline:3px solid var(--nav-ink);outline-offset:2px}
 </style>
   <title>Style First — Writing Mastery Lab</title>
 </head>
