@@ -659,6 +659,35 @@ button.btn:is([data-action="redo"],[data-action="retryTask"],[data-action="redoC
 .main .hero :is(h1,p){max-width:none}
 .main .essay-tile-wrap .essay-tile-header{padding-right:0;min-height:2.5em}
 @media(max-width:720px){.main{--content-text-size:27.04px;--content-heading-size:31.2px}}
+
+/* Spacious, readable essay-entry dialog, independent of the main pane's type scale. */
+#essayModal{padding:clamp(10px,2vw,28px)}
+#essayModal .essay-modal{width:min(1440px,96vw);max-height:94dvh;padding:clamp(20px,2.4vw,40px);font-size:31.2px}
+#essayModal .modal-header{margin-bottom:24px;gap:20px}
+#essayModal .modal-header h2{font-size:44.2px;line-height:1.2}
+#essayModal .eyebrow{font-size:23.4px}
+#essayModal .field{font-size:28px;line-height:1.4;gap:10px;margin-bottom:22px}
+#essayModal .field input,#essayModal .field textarea{font-size:31.2px;line-height:1.55;padding:14px 18px}
+#essayModal .field-sub{font-size:23.4px;line-height:1.45;color:#617085}
+#essayModal #essayTitle{min-height:64px}
+#essayModal #essayQuestion{min-height:110px}
+#essayModal #essayInput{height:clamp(280px,36dvh,480px);min-height:240px}
+#essayModal .form-footer,#essayModal .form-message{font-size:24.96px;line-height:1.45}
+#essayModal .form-footer{flex-wrap:wrap;gap:16px}
+#essayModal .form-buttons{flex-wrap:wrap;gap:12px}
+#essayModal .btn{font-size:28px;line-height:1.3;padding:14px 20px;white-space:normal}
+#essayModal .modal-close{min-width:48px;min-height:48px}
+#essayModal .modal-close .lucide{width:28px;height:28px}
+@media(min-width:1000px){#essayModal .form-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:24px;align-items:start}}
+@media(max-width:720px){
+ #essayModal .essay-modal{width:100%;max-height:95dvh;padding:20px}
+ #essayModal .modal-header h2{font-size:32px}
+ #essayModal .eyebrow,#essayModal .field-sub{font-size:18px}
+ #essayModal .field{font-size:22px}
+ #essayModal .field input,#essayModal .field textarea{font-size:24px;padding:12px}
+ #essayModal .btn{font-size:22px}
+ #essayModal .form-footer,#essayModal .form-message{font-size:20px}
+}
 </style>
   <title>Style First — Writing Mastery Lab</title>
 </head>
