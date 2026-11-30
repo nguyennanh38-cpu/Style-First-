@@ -4,6 +4,41 @@
 (function(root){
 'use strict';
 const escapeHtml=s=>String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+// Split the visible fields, keeping original blank IDs and grading/history stable.
+const FIELD_MAX_WORDS=4;
+const fieldWords=text=>Array.from(String(text).matchAll(/[\p{L}\p{N}]+(?:['’\-][\p{L}\p{N}]+)*(?:\/[\p{L}\p{N}]+)*/gu),m=>({start:m.index,end:m.index+m[0].length}));
+function fieldParts(expected,value='',stored){
+ const words=fieldWords(expected),count=Math.ceil(words.length/FIELD_MAX_WORDS);
+ const values=fieldWords(value);
+ const retained=Array.isArray(stored)&&stored.length===count&&stored.join(' ').trim()===String(value).trim();
+ return Array.from({length:count},(_,i)=>{
+  const offset=i*FIELD_MAX_WORDS,n=Math.min(FIELD_MAX_WORDS,words.length-offset);
+  const begin=i?words[offset].start:0,end=words[offset+n]?.start??expected.length;
+  const valueStart=i?(values[offset]?.start??value.length):0;
+  const valueEnd=i===count-1?value.length:(values[offset+FIELD_MAX_WORDS]?.start??value.length);
+  return {expected:expected.slice(begin,end).trim(),wordCount:n,value:retained?stored[i]:value.slice(valueStart,valueEnd).trim()};
+ });
+}
+function splitField(blank,{value='',stored,result,style='',feedback='',retry=false,disabled=false}={}){
+ const parts=fieldParts(blank.expected,value,stored),attr=retry?'data-retry-gap':'data-gap',key=retry?blank.index:blank.index-1;
+ return parts.map((part,i)=>{
+  const base=Math.max(9,part.wordCount*5+4),width=Math.min(52,Math.max(base,part.value.length+2));
+  const label=blank.index+String.fromCharCode(97+i);
+  return '<label class="cloze-inline '+(retry?'cloze-retry-blank ':'')+style+'"'+(!retry&&i===0?' id="gap-'+blank.index+'"':'')+'>'+
+   '<span class="cloze-inline-label">('+label+'·'+part.wordCount+')</span>'+
+   '<input type="text" class="cloze-inline-input '+(retry?'cloze-retry-input':'cloze-input')+'" '+attr+'="'+key+'" data-cloze-part="'+i+'" data-base-width="'+base+'" style="width:'+width+'ch" aria-label="'+(retry?'Retry blank ':'Blank ')+label+': '+part.wordCount+' missing words" value="'+escapeHtml(part.value)+'" placeholder="type here" autocomplete="off" autocapitalize="off" spellcheck="false" '+(disabled?'disabled':'')+'/>'+ (result?.exact?'<span class="cloze-inline-feedback correct">✓</span>':'')+'</label>';
+ }).join(' ')+(result&&!result.exact?feedback:'');
+}
+function updateSplitDraft(state,key,expected,part,value){
+ const current=state.drafts[key]||'';
+ state.splitDrafts=state.splitDrafts||{};
+ const pieces=fieldParts(expected,current,state.splitDrafts[key]).map(p=>p.value);
+ pieces[part]=value;
+ state.splitDrafts[key]=pieces;
+ state.drafts[key]=pieces.join(' ').trim();
+ return state.drafts[key];
+}
+root.ClozeFields={parts:fieldParts,render:splitField,update:updateSplitDraft,maxWords:FIELD_MAX_WORDS};
 function cleanup(s){
  return String(s??'').normalize('NFKC').replace(/[\u2018\u2019\u02bc\u201b\uFF07]/g,"'")
  .replace(/[\u201c\u201d]/g,'"').replace(/[\u2010-\u2015\u2212]/g,'-')
@@ -56,6 +91,7 @@ function field(blank,m){
    feedback='<span class="cloze-inline-diff" aria-label="Original wording">'+highlighted+'</span>';
   }
  }
+ if(blank.wordCount>FIELD_MAX_WORDS)return splitField(blank,{value:v,stored:m.splitDrafts?.[blank.index],result:r,style,feedback,retry:true,disabled:m.checked});
  return '<label class="cloze-inline cloze-retry-blank '+style+'">'+
   '<span class="cloze-inline-label">('+blank.index+'·'+blank.wordCount+')</span>'+
   '<input type="text" class="cloze-inline-input cloze-retry-input" data-retry-gap="'+blank.index+'" data-base-width="'+baseWidth+'" style="width:'+width+'ch" '+
@@ -117,7 +153,7 @@ function retry(progress,cloze){
  const m=model(progress,cloze);if(!m||!m.checked)return false;
  const remaining=m.pending.filter(id=>!m.results[id]?.exact);
  m.pending=remaining.length?remaining:[...m.originalWrong];
- m.drafts={};m.results={};m.checked=false;
+ m.drafts={};m.splitDrafts={};m.results={};m.checked=false;
  return true;
 }
 function locate(){
@@ -148,7 +184,9 @@ if(typeof document!=='undefined'){
   const t=ev.target;if(!t.classList?.contains('cloze-retry-input'))return;
   const loc=locate();if(!loc)return;
   const state=model(loc.p,loc.cloze);if(!state||state.checked)return;
-  state.drafts[t.dataset.retryGap]=t.value;
+  const key=t.dataset.retryGap;
+  if(t.dataset.clozePart!==undefined)updateSplitDraft(state,key,loc.cloze.blanks[Number(key)-1].expected,Number(t.dataset.clozePart),t.value);
+  else state.drafts[key]=t.value;
   const base=Number(t.dataset.baseWidth)||9;
   t.style.width=Math.min(52,Math.max(base,t.value.length+2))+'ch';
   if(typeof save==='function')save();

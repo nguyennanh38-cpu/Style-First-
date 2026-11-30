@@ -87,12 +87,13 @@ for(const page of ['../index.html','../sites/index.html']){
   const script=html.match(/<script>\s*([\s\S]*?)<\/script>/)?.[1];
   assert.ok(script);
   assert.doesNotThrow(()=>new vm.Script(script));
-  const sandbox=vm.createContext({console,Math,Date,Intl,URL,TextEncoder,window:{ClozeRetry:globalThis.ClozeRetry}});
+  const sandbox=vm.createContext({console,Math,Date,Intl,URL,TextEncoder,window:{ClozeRetry:globalThis.ClozeRetry,ClozeFields:globalThis.ClozeFields}});
   vm.runInContext(script.replace(/\binitialize\(\);\s*$/,''),sandbox,{timeout:5000});
-  const expr="db=fresh();stageId='5';const e=selected();const c=bundle().stages['5'].cloze;const p=progress(e,'5');p.session.saved=true;p.session.clozeResults=c.blanks.map((b,i)=>({exact:i%3!==0}));p.session.drafts={};const html=renderCloze(bundle().stages['5'],p,STAGES.find(x=>x.id==='5'));({html,wrong:p.session.clozeResults.filter(r=>!r.exact).length,total:c.blanks.length})";
+  const expr="db=fresh();stageId='5';const e=selected();const c=bundle().stages['5'].cloze;const p=progress(e,'5');p.session.saved=true;p.session.clozeResults=c.blanks.map((b,i)=>({exact:i%3!==0}));p.session.drafts={};const html=renderCloze(bundle().stages['5'],p,STAGES.find(x=>x.id==='5'));({html,wrong:p.session.clozeResults.filter(r=>!r.exact).length,total:c.blanks.length,visibleRetryFields:c.blanks.filter((b,i)=>!p.session.clozeResults[i].exact).reduce((n,b)=>n+Math.ceil(b.wordCount/4),0)})";
   const res=vm.runInContext(expr,sandbox,{timeout:15000});
   assert.match(res.html,/Retry incorrect blanks/);
-  assert.equal((res.html.match(/class="cloze-inline cloze-retry-blank/g)||[]).length,res.wrong);
+  if(page==='../index.html')for(const match of res.html.matchAll(/aria-label="(?:Retry blank|Blank) [^"]*?: (\d+) missing words"/g))assert.ok(Number(match[1])<=4);
+  assert.equal((res.html.match(/class="cloze-inline cloze-retry-blank/g)||[]).length,res.visibleRetryFields);
   assert.match(res.html,/cloze-summary/);
   assert.match(res.html,/class="cloze-compare"/);
   assert.match(res.html,/class="cloze-passage cloze-reference-scroll"/);
@@ -105,3 +106,39 @@ for(const page of ['../index.html','../sites/index.html']){
   assert.doesNotMatch(unchecked,/class="cloze-compare"/);
  });
 }
+
+test('Long visible fields split 7 words into 4 + 3, with four-word fields intact',()=>{
+ const F=globalThis.ClozeFields;
+ const phrase='granting highschoolers the power to evaluate their';
+ assert.deepEqual(F.parts(phrase).map(p=>p.wordCount),[4,3]);
+ assert.deepEqual(F.parts('one two three four').map(p=>p.wordCount),[4]);
+ for(let n=1;n<=25;n++){
+  const expected=Array.from({length:n},(_,i)=>'word'+i).join(' ');
+  const pieces=F.parts(expected,expected);
+  assert.ok(pieces.every(p=>p.wordCount<=4));
+  assert.equal(pieces.map(p=>p.expected).join(' '),expected);
+  assert.equal(pieces.map(p=>p.value).join(' '),expected);
+ }
+});
+test('Split fields retain old answers, punctuation and incomplete later-field drafts after reload',()=>{
+ const F=globalThis.ClozeFields,expected='one two three four, five six seven';
+ const state={drafts:{0:expected}};
+ F.update(state,0,expected,0,'');
+ assert.equal(state.drafts[0],'five six seven');
+ const restored=JSON.parse(JSON.stringify(state));
+ assert.deepEqual(F.parts(expected,restored.drafts[0],restored.splitDrafts[0]).map(p=>p.value),['','five six seven']);
+ F.update(restored,0,expected,0,'one two three four,');
+ assert.equal(restored.drafts[0],expected);
+ assert.equal(F.parts(expected,'one two three four five six seven eight nine').map(p=>p.value).join(' '),'one two three four five six seven eight nine');
+});
+test('Split retry renders two small inputs, retaining original score and history',()=>{
+ const expected='one two three four five six seven',c={blanks:[{index:1,expected,wordCount:7,start:0,end:expected.length}],parts:[{type:'gap',index:1}]};
+ const p={history:[{score:0}],session:{clozeResults:[{exact:false}],drafts:{0:expected}}};
+ const before=JSON.stringify({history:p.history,results:p.session.clozeResults,drafts:p.session.drafts});
+ const html=render(c,p);
+ assert.match(html,/\(1a·4\)/);assert.match(html,/\(1b·3\)/);assert.doesNotMatch(html,/\(1·7\)/);
+ const m=model(p,c);globalThis.ClozeFields.update(m,1,expected,0,'one two three four');globalThis.ClozeFields.update(m,1,expected,1,'five six seven');
+ assert.equal(check(p,c).correct,1);
+ assert.equal(JSON.stringify({history:p.history,results:p.session.clozeResults,drafts:p.session.drafts}),before);
+ retry(p,c);assert.deepEqual(m.splitDrafts,{});
+});
