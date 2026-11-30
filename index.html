@@ -631,7 +631,22 @@ button.btn:is([data-action="redo"],[data-action="retryTask"],[data-action="redoC
 .findings-note-meta .btn{font-size:14px;padding:5px 9px}
 .finding-editor{width:100%;min-height:180px;font:inherit;font-size:19px;line-height:1.5;padding:12px;resize:vertical;border:1px solid #a9bad3;border-radius:8px}
 .finding-empty{padding:8px;font-size:18px;line-height:1.5;color:#617085}
-.quick-finding-form{flex:0 0 auto;min-width:0;padding:4px 3px 8px}.quick-finding-hint{display:block;font-size:15px;font-weight:800;color:#17458e;margin-bottom:5px}.quick-finding-form textarea{display:block;width:100%;box-sizing:border-box;min-height:76px;max-height:150px;resize:vertical;border:1.5px solid #9bb6dd;border-radius:8px;padding:9px 10px;background:#fff;font:inherit;font-size:20px;line-height:1.4;color:#203451}.quick-finding-form textarea:focus{outline:2px solid #4277cb;outline-offset:1px}.quick-finding-help{font-size:13px;line-height:1.35;color:#617085;display:flex;align-items:center;justify-content:space-between;gap:5px;margin-top:5px}.quick-finding-help .btn{font-size:14px;padding:4px 8px;min-height:30px}.legacy-finding-label{display:block;color:#617085;font-size:13px;font-weight:700;white-space:normal}.findings-note-meta .legacy-finding-label{display:inline-block}</style>
+.quick-finding-form{flex:0 0 auto;min-width:0;padding:4px 3px 8px}.quick-finding-hint{display:block;font-size:15px;font-weight:800;color:#17458e;margin-bottom:5px}.quick-finding-form textarea{display:block;width:100%;box-sizing:border-box;min-height:76px;max-height:150px;resize:vertical;border:1.5px solid #9bb6dd;border-radius:8px;padding:9px 10px;background:#fff;font:inherit;font-size:20px;line-height:1.4;color:#203451}.quick-finding-form textarea:focus{outline:2px solid #4277cb;outline-offset:1px}.quick-finding-help{font-size:13px;line-height:1.35;color:#617085;display:flex;align-items:center;justify-content:space-between;gap:5px;margin-top:5px}.quick-finding-help .btn{font-size:14px;padding:4px 8px;min-height:30px}.legacy-finding-label{display:block;color:#617085;font-size:13px;font-weight:700;white-space:normal}.findings-note-meta .legacy-finding-label{display:inline-block}
+/* Exercise reading and writing text: 60% larger than the existing sizes. */
+.study-block .task-question{font-size:35.36px}
+.study-block .task-context{font-size:22.88px}
+.study-block .hint-box{font-size:24.96px}
+.study-block .answer-box{font-size:27.04px}
+.study-block .corrected,.study-block .feedback-body p,.study-block .feedback-label{font-size:24.96px}
+.study-block .feedback-issue{font-size:22.88px}
+.study-block :is(.task-question,.task-context,.hint-box,.corrected,.feedback-issue){overflow-wrap:anywhere}
+@media(max-width:720px){.study-block .task-question{font-size:31.2px}}
+@media(min-width:721px){
+ .study-block .task-question{font-size:37.44px}
+ .study-block .answer-box{font-size:31.2px}
+ .study-block .hint-box,.study-block .feedback-body p,.study-block .feedback-issue,.study-block .feedback-label{font-size:29.12px}
+}
+</style>
   <title>Style First — Writing Mastery Lab</title>
 </head>
 <body>
