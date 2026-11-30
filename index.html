@@ -688,6 +688,13 @@ button.btn:is([data-action="redo"],[data-action="retryTask"],[data-action="redoC
  #essayModal .btn{font-size:22px}
  #essayModal .form-footer,#essayModal .form-message{font-size:20px}
 }
+
+/* Separate numbered findings while preserving their source-essay groups. */
+.findings-group .findings-note{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;padding:16px;margin-top:12px;border:1px solid #d9e3f2;border-radius:10px;background:#f8faff}
+.findings-group .findings-note:last-child{border:1px solid #d9e3f2}
+.finding-number{display:inline-flex;align-items:center;justify-content:center;align-self:start;min-width:1.7em;min-height:1.7em;padding:2px 7px;background:#dce8ff;color:#17458e;border:1px solid #b4c9ef;border-radius:9px;font-weight:850;font-variant-numeric:tabular-nums;line-height:1.2}
+.finding-content{min-width:0}
+@media(max-width:720px){.findings-group .findings-note{padding:12px;gap:10px}}
 </style>
   <title>Style First — Writing Mastery Lab</title>
 </head>
@@ -1392,9 +1399,10 @@ function renderFindingSide(){
 }
 function renderFindings(){
  const total=findingsCount();
+ let number=0;
  const groups=db.essays.filter(e=>activeFindings(e).length);
  return '<header class="findings-toolbar"><div><h1 class="page-title">Interesting findings</h1><p class="page-subtitle">'+total+' saved · '+groups.length+' source essays</p></div><button class="btn btn-blue" data-action="addFinding" '+(!selected()?'disabled':'')+'>+ Add finding</button></header>'+
- (groups.length?groups.map(e=>'<section class="findings-group"><div class="findings-group-head">'+findingSource(e)+'<span class="tag">'+activeFindings(e).length+' findings</span></div>'+activeFindings(e).map(n=>'<article class="findings-note"><p class="findings-note-text">'+esc(n.text)+'</p><div class="findings-note-meta"><span>Source: '+esc(e.title)+'</span>'+findingActions(e,n)+'</div></article>').join('')+'</section>').join(''):'<div class="study-block">No findings yet. Add your first observation from an essay using the sidebar.</div>');
+ (groups.length?groups.map(e=>'<section class="findings-group"><div class="findings-group-head">'+findingSource(e)+'<span class="tag">'+activeFindings(e).length+' findings</span></div>'+activeFindings(e).map(n=>'<article class="findings-note" aria-label="Finding '+(++number)+'"><span class="finding-number" aria-hidden="true">'+number+'</span><div class="finding-content"><p class="findings-note-text">'+esc(n.text)+'</p><div class="findings-note-meta"><span>Source: '+esc(e.title)+'</span>'+findingActions(e,n)+'</div></div></article>').join('')+'</section>').join(''):'<div class="study-block">No findings yet. Add your first observation from an essay using the sidebar.</div>');
 }
 function showFindingEditor(essayId,noteId){
  const e=db.essays.find(x=>x.id===essayId)||(!essayId?selected():null);if(!e)return toast('Select a source essay first.');
