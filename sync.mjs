@@ -130,7 +130,12 @@ function mergeAnnotationNotebook(a,b){
   if(!old||time>previous||time===previous&&note.deleted)notes.set(note.id,note);
  }
  const latest=(Date.parse(right.updatedAt||'')||0)>(Date.parse(left.updatedAt||'')||0)?right:left;
- return {entries:[...notes.values()].sort((x,y)=>(Date.parse(x.createdAt||'')||0)-(Date.parse(y.createdAt||'')||0)),draft:latest.draft||{},updatedAt:latest.updatedAt||null};
+ const formats=Object.create(null);
+ for(const source of [left.formats,right.formats])for(const [key,value] of Object.entries(source||{})){
+  if(!key.startsWith('t:')||key.length>20002||!Array.isArray(value?.ranges))continue;
+  if(!formats[key]||String(value.updatedAt||'')>=String(formats[key].updatedAt||''))formats[key]=value;
+ }
+ return {entries:[...notes.values()].sort((x,y)=>(Date.parse(x.createdAt||'')||0)-(Date.parse(y.createdAt||'')||0)),draft:latest.draft||{},updatedAt:latest.updatedAt||null,formats};
 }
 function mergeProgress(a={},b={}){
   const out={};
