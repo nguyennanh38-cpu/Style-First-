@@ -781,7 +781,7 @@ button.btn:is([data-action="redo"],[data-action="retryTask"],[data-action="redoC
 .important-thread-input{flex:1;min-width:0;min-height:46px;max-height:180px;resize:vertical;border:1px solid #cbd5e1;border-radius:5px;padding:6px 8px;background:white;color:#17263a;font:inherit;font-size:16px;line-height:1.4}
 .important-thread-form .btn{font-size:13px;padding:6px 9px;white-space:nowrap;min-height:32px}
 .thread-side-count{font-size:12px;color:#617085;margin-top:4px}
-</style>
+.finding-source-control{display:inline-flex;align-items:center;flex-wrap:wrap;gap:6px}.finding-source-control select{max-width:260px;padding:5px 6px;border:1px solid #cbd5e1;border-radius:5px;font:inherit;background:white;color:#17263a}.finding-source-state{font-size:12px;font-weight:650;color:#64748b}.thread-review-link{font-size:13px;padding:4px 8px}</style>
   <title>Style First — Writing Mastery Lab</title>
 </head>
 <body>
@@ -1342,7 +1342,7 @@ function rememberImportantDraft(){
 }
 function appendThreadEntry(e,noteId,text,now=new Date().toISOString()){
  const n=e?.findings?.find(x=>x.id===noteId&&!x.deleted);text=String(text||'').trim();
- if(!n||!text||text.length>5000)return false;
+ if(!n||!verifiedEssayThread(e,n)||!text||text.length>5000)return false;
  n.threadEntries=Array.isArray(n.threadEntries)?n.threadEntries:[];
  n.threadEntries.push({id:ID(),text,createdAt:now});
  return true;
@@ -1359,10 +1359,10 @@ function submitThreadEntry(field){
  const next=[...document.querySelectorAll('.important-thread-input')].find(x=>x.dataset.essay===e.id&&x.dataset.note===noteId);
  next?.focus({preventScroll:true});toast('Added to this thought.');return true;
 }
+function verifiedEssayThread(e,n){return !n.legacyNotebook&&n.sourceEssayId===e.id;}
 function renderImportantNotes(e){
- // The panel only contains real threads belonging to this essay. Legacy workbook notes remain in All Findings.
- const notes=activeFindings(e).filter(n=>!n.legacyNotebook);
- return '<section class="important-notes" data-essay="'+esc(e.id)+'" aria-label="Important notes for '+esc(e.title)+'"><div class="important-notes-head"><h2>Important Notes <span>'+notes.length+'</span><small class="important-note-source"> · '+esc(e.title)+'</small></h2><span class="important-format-hint">⌘B Bold · ⌘U Underline · ⌘⇧X Strike · ⌘I Italic</span></div>'+
+ const all=activeFindings(e).filter(n=>!n.legacyNotebook),notes=all.filter(n=>verifiedEssayThread(e,n)),unverified=all.length-notes.length;
+ return '<section class="important-notes" data-essay="'+esc(e.id)+'" aria-label="Important notes for '+esc(e.title)+'"><div class="important-notes-head"><h2>Important Notes <span>'+notes.length+'</span><small class="important-note-source"> · '+esc(e.title)+'</small></h2>'+(unverified?'<button class="btn btn-outline thread-review-link" data-action="findings">Review '+unverified+' older '+(unverified===1?'note':'notes')+'</button>':'')+'<span class="important-format-hint">⌘B Bold · ⌘U Underline · ⌘⇧X Strike · ⌘I Italic</span></div>'+
  '<form id="importantNoteForm"><textarea id="importantNoteInput" data-essay="'+esc(e.id)+'" rows="2" maxlength="5000" aria-label="Start a new thought for '+esc(e.title)+'" placeholder="Start a new thread for this essay…">'+esc(importantNoteDrafts.get(e.id)||'')+'</textarea><button type="submit" class="btn btn-blue">New thread</button></form>'+
  (notes.length?'<div class="important-note-grid">'+notes.map((n,i)=>{
   const preview=threadPreview(e,n),key=threadKey(e.id,n.id),entries=threadEntries(n);
@@ -1860,6 +1860,23 @@ function findingActions(e,n,side=false){
  const attrs=' data-essay="'+esc(e.id)+'" data-id="'+esc(n.id)+'"';
  return '<button class="'+(side?'':'btn btn-outline')+'" data-action="editFinding"'+attrs+'>Edit</button>'+(side?'':'<button class="btn btn-ghost" data-action="deleteFinding"'+attrs+'>Delete</button>');
 }
+function findingSourceControl(e,n){
+ if(n.legacyNotebook)return '';
+ const verified=verifiedEssayThread(e,n);
+ return '<span class="finding-source-control"><span class="finding-source-state">'+(verified?'Linked to this essay':'Older note · confirm its source')+'</span><select aria-label="Source essay for this note">'+db.essays.map(x=>'<option value="'+esc(x.id)+'"'+(x.id===(n.sourceEssayId||e.id)?' selected':'')+'>'+esc(x.title)+'</option>').join('')+'</select><button class="btn btn-outline" data-action="assignFindingSource" data-essay="'+esc(e.id)+'" data-id="'+esc(n.id)+'">Confirm / move</button></span>';
+}
+function assignFindingSource(fromId,noteId,toId,now=new Date().toISOString()){
+ const from=db.essays.find(e=>e.id===fromId),to=db.essays.find(e=>e.id===toId),n=from?.findings?.find(n=>n.id===noteId&&!n.deleted);
+ if(!n||!to)return false;
+ if(from===to){n.sourceEssayId=to.id;n.updatedAt=now;return true;}
+ to.findings=Array.isArray(to.findings)?to.findings:[];
+ if(to.findings.length>=1000)return false;
+ const moved={...JSON.parse(JSON.stringify(n)),id:ID(),sourceEssayId:to.id,updatedAt:now};
+ for(const p of threadParts(n)){const ranges=richRanges(from,p.text);if(ranges.length&&!richRanges(to,p.text).length)richWrite(to,p.text,ranges);}
+ to.findings.push(moved);
+ n.deleted=true;n.updatedAt=now;
+ return true;
+}
 function findingsCount(){return db.essays.reduce((n,e)=>n+activeFindings(e).length,0);}
 function findingSource(e){return '<button class="findings-source-link" data-action="selectEssay" data-id="'+esc(e.id)+'">'+esc(e.title)+'</button>';}
 function renderFindingSide(){
@@ -1877,7 +1894,7 @@ function renderFindings(){
  let number=0;
  const groups=db.essays.filter(e=>activeFindings(e).length);
  return '<header class="findings-toolbar"><div><h1 class="page-title">Interesting findings</h1><p class="page-subtitle">'+total+' saved · '+groups.length+' source essays</p></div><button class="btn btn-blue" data-action="addFinding" '+(!selected()?'disabled':'')+'>+ Add finding</button></header>'+
- (groups.length?groups.map(e=>'<section class="findings-group"><div class="findings-group-head">'+findingSource(e)+'<span class="tag">'+activeFindings(e).length+' findings</span></div>'+activeFindings(e).map(n=>'<article class="findings-note" aria-label="Finding '+(++number)+'"><span class="finding-number" aria-hidden="true">'+number+'</span><div class="finding-content"><div class="findings-note-text">'+threadFull(e,n)+'</div><div class="findings-note-meta"><span>Source: '+esc(e.title)+'</span>'+findingActions(e,n)+'</div></div></article>').join('')+'</section>').join(''):'<div class="study-block">No findings yet. Add your first observation from an essay using the sidebar.</div>');
+ (groups.length?groups.map(e=>'<section class="findings-group"><div class="findings-group-head">'+findingSource(e)+'<span class="tag">'+activeFindings(e).length+' findings</span></div>'+activeFindings(e).map(n=>'<article class="findings-note" aria-label="Finding '+(++number)+'"><span class="finding-number" aria-hidden="true">'+number+'</span><div class="finding-content"><div class="findings-note-text">'+threadFull(e,n)+'</div><div class="findings-note-meta"><span>'+(verifiedEssayThread(e,n)||n.legacyNotebook?'Source: ':'Previously saved under: ')+esc(e.title)+'</span>'+findingSourceControl(e,n)+findingActions(e,n)+'</div></div></article>').join('')+'</section>').join(''):'<div class="study-block">No findings yet. Add your first observation from an essay using the sidebar.</div>');
 }
 function showFindingEditor(essayId,noteId){
  const e=db.essays.find(x=>x.id===essayId)||(!essayId?selected():null);if(!e)return toast('Select a source essay first.');
@@ -1890,7 +1907,7 @@ function writeFinding(e,noteId,text,now=new Date().toISOString()){
  if(raw!==text&&text){const ranges=richCompress(richBits(raw,richRanges(e,raw)).slice(raw.indexOf(text),raw.indexOf(text)+text.length));if(ranges.length)richWrite(e,text,ranges);}if(!text||text.length>5000)return false;
  e.findings=Array.isArray(e.findings)?e.findings:[];
  if(noteId){const n=e.findings.find(x=>x.id===noteId&&!x.deleted);if(!n)return false;n.text=text;n.updatedAt=now;}
- else{if(e.findings.length>=1000)return false;e.findings.push({id:ID(),text,createdAt:now,updatedAt:now});}
+ else{if(e.findings.length>=1000)return false;e.findings.push({id:ID(),text,sourceEssayId:e.id,createdAt:now,updatedAt:now});}
  return true;
 }
 function refreshFindingHint(){const el=D('quickFindingHint');if(!el)return;const key=getShortcuts().focusFinding,alt=getShortcuts().focusFindingFallback;el.textContent='Quick capture'+(key?' ('+shortcutDisplay('focusFinding')+')':'')+(alt?' · '+shortcutDisplay('focusFindingFallback'):'');}
@@ -1969,7 +1986,7 @@ D('findingForm').addEventListener('submit',submitFinding);D('quickFindingForm').
    const notebook=D('argumentWorkbookBody'),card=D('argumentCard-'+(Number(id)-1));
    if(notebook&&card)notebook.scrollTo({top:card.offsetTop-notebook.offsetTop+notebook.scrollTop-46,behavior:'smooth'});
   }
- }break;case'openLegacyFinding':if(db.essays.some(e=>e.id===id)){db.selectedId=id;argumentView='whole';argumentParagraphIndex=0;stageSourceTop=0;readerSourceTop=0;save();setMode('stage','1');}break;case'findings':setMode('findings');break;case'addFinding':showFindingEditor();break;case'editFinding':showFindingEditor(btn.dataset.essay,id);break;case'deleteFinding':removeFinding(btn.dataset.essay,id);break;case'home':setMode('dashboard');break;case'addEssay':showCreate();break;case'selectEssay':db.selectedId=id;argumentView='whole';argumentParagraphIndex=0;stageSourceTop=0;readerSourceTop=0;save();setMode('overview');break;case'overview':setMode('overview');break;case'stage':setMode('stage',id);break;case'prevTask':taskNav(progress(selected(),stageId).session.current-1);break;case'nextTask':taskNav(progress(selected(),stageId).session.current+1);break;case'task':mode='stage';taskNav(Number(id));break;case'checkTask':await checkTask();break;case'checkCloze':checkCloze();break;case'redo':redo();break;case'retryTask':retryTask();break;case'resultsSummary':summaryView();break;case'scrollGap':{const gap=D('gap-'+id);gap?.scrollIntoView({behavior:'smooth',block:'center'});gap?.querySelector('input')?.focus();break;}case'toggleSource':showSource=!showSource;render();break;case'export':exportProgress();break;case'import':D('importFile').click();break;case'enhanceAI':await enhance();break;case'explainAI':await explainAI(Number(id));break;case'deleteEssay':{const e=selected();if(!confirm(`Permanently delete "${e.title}" and all its attempts from this browser? Export a backup first if you need it.`))return;db.deletedIds ||= [];if(!db.deletedIds.includes(e.id))db.deletedIds.push(e.id);db.essays=db.essays.filter(x=>x.id!==e.id);db.selectedId=db.essays[0]?.id||null;save();setMode('dashboard');toast('Essay deleted.');break;}case'saveSettings':{const inp=D('accessInput');if(inp)db.accessCode=inp.value;save();closeModal('settingsModal');toast('Settings saved.');break;}}
+ }break;case'openLegacyFinding':if(db.essays.some(e=>e.id===id)){db.selectedId=id;argumentView='whole';argumentParagraphIndex=0;stageSourceTop=0;readerSourceTop=0;save();setMode('stage','1');}break;case'assignFindingSource':{const target=btn.closest('.finding-source-control')?.querySelector('select')?.value;if(!target)break;if(target!==btn.dataset.essay&&!confirm('Move this entire thread to the selected essay?'))break;if(assignFindingSource(btn.dataset.essay,id,target)){save();render();toast('Thread linked to its source essay.');}else toast('Unable to link thread.');break;}case'findings':setMode('findings');break;case'addFinding':showFindingEditor();break;case'editFinding':showFindingEditor(btn.dataset.essay,id);break;case'deleteFinding':removeFinding(btn.dataset.essay,id);break;case'home':setMode('dashboard');break;case'addEssay':showCreate();break;case'selectEssay':db.selectedId=id;argumentView='whole';argumentParagraphIndex=0;stageSourceTop=0;readerSourceTop=0;save();setMode('overview');break;case'overview':setMode('overview');break;case'stage':setMode('stage',id);break;case'prevTask':taskNav(progress(selected(),stageId).session.current-1);break;case'nextTask':taskNav(progress(selected(),stageId).session.current+1);break;case'task':mode='stage';taskNav(Number(id));break;case'checkTask':await checkTask();break;case'checkCloze':checkCloze();break;case'redo':redo();break;case'retryTask':retryTask();break;case'resultsSummary':summaryView();break;case'scrollGap':{const gap=D('gap-'+id);gap?.scrollIntoView({behavior:'smooth',block:'center'});gap?.querySelector('input')?.focus();break;}case'toggleSource':showSource=!showSource;render();break;case'export':exportProgress();break;case'import':D('importFile').click();break;case'enhanceAI':await enhance();break;case'explainAI':await explainAI(Number(id));break;case'deleteEssay':{const e=selected();if(!confirm(`Permanently delete "${e.title}" and all its attempts from this browser? Export a backup first if you need it.`))return;db.deletedIds ||= [];if(!db.deletedIds.includes(e.id))db.deletedIds.push(e.id);db.essays=db.essays.filter(x=>x.id!==e.id);db.selectedId=db.essays[0]?.id||null;save();setMode('dashboard');toast('Essay deleted.');break;}case'saveSettings':{const inp=D('accessInput');if(inp)db.accessCode=inp.value;save();closeModal('settingsModal');toast('Settings saved.');break;}}
  });
 }
 async function initialize(){db=load();if(!db.selectedId)db.selectedId=db.essays[0]?.id;eventBindings();render();try{const r=await fetch('/api/health');if(r.ok){const d=await r.json();ai.enabled=!!d.ai;ai.model=d.model;ai.accessCodeRequired=!!d.accessCodeRequired;render();}}catch{ /* Standalone HTML continues in offline mode. */ }
