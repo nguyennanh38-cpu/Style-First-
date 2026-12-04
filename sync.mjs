@@ -82,7 +82,7 @@ function mergeFindings(a,b){
  const byId=new Map();
  for(const n of [...(Array.isArray(a)?a:[]),...(Array.isArray(b)?b:[])]){
   if(!n||typeof n.id!=='string'||!n.id||n.id.length>120||typeof n.text!=='string')continue;
-  const clean={id:n.id,text:n.deleted?'':n.text.slice(0,5000),createdAt:cleanStr(n.createdAt,80),updatedAt:cleanStr(n.updatedAt,80),...(n.deleted?{deleted:true}:{})};
+  const clean={id:n.id,text:n.deleted?'':n.text.slice(0,5000),createdAt:cleanStr(n.createdAt,80),updatedAt:cleanStr(n.updatedAt,80),...(typeof n.sourceEssayId==='string'&&n.sourceEssayId?{sourceEssayId:cleanStr(n.sourceEssayId,120)}:{}),...(n.deleted?{deleted:true}:{})};
   const prev=byId.get(clean.id);
   const winner=!prev||String(clean.updatedAt)>String(prev.updatedAt)||(clean.updatedAt===prev.updatedAt&&clean.deleted&&!prev.deleted)?clean:prev;
   const entries=mergeThreadEntries(prev?.threadEntries,n.threadEntries);
