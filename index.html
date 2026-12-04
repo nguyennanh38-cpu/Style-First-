@@ -1181,7 +1181,7 @@ function captureAnnotationSelection(){
  D('annotationSave').textContent='Save comment';D('annotationSave').disabled=!data.draft.comment.trim();save();
 }
 
-let annotationFrame=0,annotationPopupIds=[];
+let annotationFrame=0,annotationPopupIds=[],annotationGesture=null,annotationDragged=false;
 function annotationMark(id){
  return [...document.querySelectorAll('#annotationPassage [data-annotation-ids]')].filter(el=>el.dataset.annotationIds.split(' ').includes(id));
 }
@@ -1251,7 +1251,14 @@ function focusAnnotation(id,focusSource=false,popup=false,ids=[id]){
  document.querySelectorAll('[data-annotation-ids]').forEach(el=>el.classList.toggle('is-linked',el.dataset.annotationIds.split(' ').includes(id)));
  document.querySelectorAll('[data-annotation-card]').forEach(el=>el.classList.toggle('is-linked',el.dataset.annotationCard===id));
  const note=D('annotation-card-'+id);
- if(!focusSource)note?.scrollIntoView({block:'nearest',behavior:'smooth'});
+ if(!focusSource&&note){
+  // Scroll only the notebook, not the document: keep the clicked highlight in view.
+  const panel=note.closest('.annotation-notebook');
+  if(panel&&panel.scrollHeight>panel.clientHeight){
+   const r=note.getBoundingClientRect(),p=panel.getBoundingClientRect();
+   if(r.top<p.top+8||r.bottom>p.bottom-8)panel.scrollBy({top:r.top-p.top-12,behavior:'smooth'});
+  }
+ }
  const mark=annotationMark(id)[0];if(focusSource)mark?.scrollIntoView({block:'nearest',behavior:'smooth'});
  if(popup)showAnnotationPopup(ids);else hideAnnotationPopup();
  scheduleAnnotationLinks();
@@ -1260,7 +1267,7 @@ function annotationTab(ev){
  if(mode!=='stage'||stageId!=='0'||ev.key!=='Tab'||ev.shiftKey||ev.ctrlKey||ev.altKey||ev.metaKey)return false;
  const passage=D('annotationPassage'),box=D('annotationComment'),sel=window.getSelection();
  if(!passage||!box||!sel||sel.isCollapsed||!sel.rangeCount)return false;
- if(ev.target!==document.body&&!passage.contains(ev.target))return false;
+ if(ev.target!==document.body&&!passage.contains(ev.target)&&ev.target!==document.documentElement)return false;
  const range=sel.getRangeAt(0);
  if(!passage.contains(range.startContainer)||!passage.contains(range.endContainer))return false;
  captureAnnotationSelection();
@@ -1273,8 +1280,11 @@ function annotationClick(ev){
  if(!button?.dataset.action.startsWith('annotation')){
   const mark=ev.target.closest?.('#annotationPassage [data-annotation-ids]');
   if(mark){
-   const sel=window.getSelection();if(sel&&!sel.isCollapsed&&sel.rangeCount&&D('annotationPassage').contains(sel.getRangeAt(0).startContainer))return;
-   const ids=mark.dataset.annotationIds.split(' ');focusAnnotation(ids[0],false,true,ids);return;
+   // Only suppress a real drag-selection, never an ordinary click on highlighted text.
+   if(annotationDragged||ev.detail>1)return;
+   const ids=mark.dataset.annotationIds.split(' ').filter(Boolean);
+   if(ids.length)focusAnnotation(ids[0],false,true,ids);
+   return;
   }
   if(!ev.target.closest?.('#annotationPopup'))hideAnnotationPopup();
   return;
@@ -1672,7 +1682,17 @@ function removeFinding(essayId,id){
 }
 
 function eventBindings(){
- document.addEventListener('pointerup',ev=>{if(ev.target.closest?.('#annotationPassage'))captureAnnotationSelection();});
+ document.addEventListener('pointerdown',ev=>{
+  annotationDragged=false;
+  annotationGesture=ev.target.closest?.('#annotationPassage')&&ev.button===0?{x:ev.clientX,y:ev.clientY}:null;
+ },true);
+ document.addEventListener('pointerup',ev=>{
+  if(!annotationGesture)return;
+  annotationDragged=Math.hypot(ev.clientX-annotationGesture.x,ev.clientY-annotationGesture.y)>4;
+  annotationGesture=null;
+  if(annotationDragged)captureAnnotationSelection();
+ });
+ document.addEventListener('pointercancel',()=>{annotationGesture=null;annotationDragged=false;});
  document.addEventListener('keyup',ev=>{if(ev.target.closest?.('#annotationPassage')&&ev.key!=='Tab')captureAnnotationSelection();});
  document.addEventListener('scroll',scheduleAnnotationLinks,true);
  window.addEventListener('resize',scheduleAnnotationLinks);
