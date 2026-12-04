@@ -121,6 +121,17 @@ function mergeArgumentWorkbook(a,b){
  for(const [k,v]of Object.entries(second.drafts||{}))if(typeof v==='string')drafts[k]=v;
  return {drafts,updatedAt:(Date.parse(left.updatedAt||'')||0)>(Date.parse(right.updatedAt||'')||0)?left.updatedAt||null:right.updatedAt||null};
 }
+function mergeAnnotationNotebook(a,b){
+ const left=a&&typeof a==='object'?a:{},right=b&&typeof b==='object'?b:{};
+ const notes=new Map();
+ for(const note of [...(Array.isArray(left.entries)?left.entries:[]),...(Array.isArray(right.entries)?right.entries:[])]){
+  if(!note||typeof note.id!=='string')continue;
+  const old=notes.get(note.id),time=Date.parse(note.updatedAt||note.createdAt||'')||0,previous=Date.parse(old?.updatedAt||old?.createdAt||'')||0;
+  if(!old||time>previous||time===previous&&note.deleted)notes.set(note.id,note);
+ }
+ const latest=(Date.parse(right.updatedAt||'')||0)>(Date.parse(left.updatedAt||'')||0)?right:left;
+ return {entries:[...notes.values()].sort((x,y)=>(Date.parse(x.createdAt||'')||0)-(Date.parse(y.createdAt||'')||0)),draft:latest.draft||{},updatedAt:latest.updatedAt||null};
+}
 function mergeProgress(a={},b={}){
   const out={};
   for(const stage of new Set([...Object.keys(a||{}),...Object.keys(b||{})])){
@@ -136,7 +147,7 @@ function mergeProgress(a={},b={}){
     const archMap=new Map(archives.map(x=>[x.id,x]));
     const archive=[...archMap.values()];
     const session=combineSessions(left.session,right.session,archive);
-    out[stage]={history:[...unique.values()].sort((x,y)=>(Date.parse(x.at||'')||0)-(Date.parse(y.at||'')||0)).slice(-1500),session,sessionBackups:archive.slice(-20),...(stage==='1'&&(left.argumentWorkbook||right.argumentWorkbook)?{argumentWorkbook:mergeArgumentWorkbook(left.argumentWorkbook,right.argumentWorkbook)}:{})};
+    out[stage]={...(stage==='0'&&(left.annotationNotebook||right.annotationNotebook)?{annotationNotebook:mergeAnnotationNotebook(left.annotationNotebook,right.annotationNotebook)}:{}),history:[...unique.values()].sort((x,y)=>(Date.parse(x.at||'')||0)-(Date.parse(y.at||'')||0)).slice(-1500),session,sessionBackups:archive.slice(-20),...(stage==='1'&&(left.argumentWorkbook||right.argumentWorkbook)?{argumentWorkbook:mergeArgumentWorkbook(left.argumentWorkbook,right.argumentWorkbook)}:{})};
   }
   return out;
 }
@@ -219,3 +230,4 @@ export async function syncRoute(req,res,pathname){
     return true;
   }
 }
+

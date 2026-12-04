@@ -704,6 +704,25 @@ button.btn:is([data-action="redo"],[data-action="retryTask"],[data-action="redoC
 :is(#navHome,#navReader,#navFindings):hover{color:var(--nav-ink);background:var(--nav-hover)}
 :is(#navHome,#navReader,#navFindings).active{color:var(--nav-ink);background:var(--nav-hover);box-shadow:inset 0 0 0 2px var(--nav-ink)}
 :is(#navHome,#navReader,#navFindings):focus-visible{outline:3px solid var(--nav-ink);outline-offset:2px}
+
+/* Large, linked annotation surfaces for optional opening exercise 00. */
+.annotation-grid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(340px,1fr);gap:20px;align-items:start}
+.annotation-source,.annotation-notebook{min-width:0;background:#fff;border:1px solid #d5deed;border-radius:12px;padding:18px}
+.annotation-source h2,.annotation-notebook h2{margin:0 0 14px}
+.annotation-passage{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.9;max-height:70dvh;overflow:auto;padding:12px;user-select:text;cursor:text}
+.annotation-notebook{max-height:82dvh;overflow:auto}
+.annotation-composer{padding:14px;background:#f1f6ff;border:1px solid #c9d9f4;border-radius:10px;margin-bottom:16px}
+.annotation-composer blockquote,.annotation-card blockquote{margin:10px 0;padding-left:12px;border-left:4px solid #5476ab;white-space:pre-wrap;overflow-wrap:anywhere}
+.annotation-composer label{display:block;font-weight:750;margin:12px 0 6px}
+#annotationComment{width:100%;font:inherit;line-height:1.5;padding:12px;border:1px solid #96add4;border-radius:8px;resize:vertical;min-height:140px;margin-bottom:12px;background:#fff;color:#1f2937}
+.annotation-card{border:2px solid #d5deed;border-left:8px solid var(--annotation-color);border-radius:10px;padding:14px;margin:14px 0;background:#fff;scroll-margin:20px}
+.annotation-number,.annotation-marker{background:var(--annotation-color,#fff0a8);color:#15243e;border:2px solid #65728a;border-radius:7px;min-width:1.6em;padding:1px 5px;font-weight:850;line-height:1.3;cursor:pointer}
+.annotation-marker{display:inline;vertical-align:super;margin-inline:3px;user-select:none;white-space:nowrap}
+.annotation-run{color:inherit;border-radius:3px;padding-block:2px}
+.annotation-run.is-linked{outline:3px solid #1d4ed8}
+.annotation-card.is-linked{border-color:#1d4ed8;box-shadow:0 0 0 2px #cbdcff}
+.annotation-comment-text{white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:1100px){.annotation-grid{grid-template-columns:minmax(0,1fr)}.annotation-notebook{max-height:none}.annotation-passage{max-height:60dvh}}
 </style>
   <title>Style First — Writing Mastery Lab</title>
 </head>
@@ -1018,12 +1037,12 @@ function closeModal(id){if(id==='settingsModal')shortcutRecording=null;D(id).hid
 function apiPost(endpoint,data){return fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json','x-app-code':db.accessCode||''},body:JSON.stringify(data)}).then(async r=>{let d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'The AI request failed.');return d;});}
 function header(){D('topbarContext').textContent=mode==='dashboard'?'Learn the thinking. Remember the phrasing.':mode==='findings'?'Interesting findings':selected()?.title||'Essay training';D('connection').innerHTML=`<span class="live-dot" style="background:${ai.enabled?'#6bb58b':'#dea861'}"></span>${ai.enabled?'AI feedback on':'Offline-ready'}`;}
 function side(){const stageScroll=D('stageNav').scrollTop;const e=selected();D('librarySide').innerHTML=db.essays.map(x=>`<button class="library-entry ${e?.id===x.id?'active':''}" data-action="selectEssay" data-id="${esc(x.id)}">${icon('file')}<span>${esc(x.title)}</span><small class="tiny-progress">${completedCount(x)}/${STAGES.length}</small></button>`).join('');
- D('stageNav').innerHTML=STAGES.map(s=>{return `<button class="stage-entry ${mode==='stage'&&stageId===s.id?'active':''}" data-action="stage" data-id="${s.id}" ${!e?'disabled':''}><span class="stage-number">${esc(s.number)}</span><span class="stage-text"><strong>${esc(s.title)}</strong></span>${completed(e||{},s.id)?icon('checkCircle','stage-status'):''}</button>`;}).join('');D('navHome').classList.toggle('active',mode==='dashboard');D('navReader').classList.toggle('active',mode==='reader');D('navReader').disabled=!e;D('stageNav').scrollTop=stageScroll;renderFindingSide();}
+ D('stageNav').innerHTML=`<button class="stage-entry ${mode==='stage'&&stageId==='0'?'active':''}" data-action="stage" data-id="0" ${!e?'disabled':''}><span class="stage-number">00</span><span class="stage-text"><strong>Highlight &amp; comment</strong></span></button>`+STAGES.map(s=>{return `<button class="stage-entry ${mode==='stage'&&stageId===s.id?'active':''}" data-action="stage" data-id="${s.id}" ${!e?'disabled':''}><span class="stage-number">${esc(s.number)}</span><span class="stage-text"><strong>${esc(s.title)}</strong></span>${completed(e||{},s.id)?icon('checkCircle','stage-status'):''}</button>`;}).join('');D('navHome').classList.toggle('active',mode==='dashboard');D('navReader').classList.toggle('active',mode==='reader');D('navReader').disabled=!e;D('stageNav').scrollTop=stageScroll;renderFindingSide();}
 function inspector(){const e=selected();const t=e?totals(e):{completed:0,attempts:0,words:0},percent=Math.round(100*t.completed/STAGES.length);D('inspectorContent').innerHTML=e?`<section class="side-progress" aria-label="Selected essay progress"><div class="side-progress-heading">YOUR PROGRESS</div><div class="side-progress-main"><strong>${percent}%</strong><span>${t.completed}/${STAGES.length} done</span></div><div class="progress-track" role="progressbar" aria-label="Exercises completed" aria-valuenow="${percent}" aria-valuemin="0" aria-valuemax="100"><span style="width:${percent}%"></span></div><div class="side-progress-meta"><span>${t.attempts} attempts</span><span>${t.words} words</span></div></section>`:'';}
 function render(){header();side();inspector();D('workspace').classList.toggle('reading-layout',mode==='reader'||mode==='stage'&&['1','2'].includes(stageId));const node=D('mainContent');node.className='main-content';if(mode==='dashboard')node.innerHTML=renderDashboard();else if(mode==='overview')node.innerHTML=renderOverview();else if(mode==='reader')node.innerHTML=renderReader();else if(mode==='findings')node.innerHTML=renderFindings();else node.innerHTML=renderStage();const scroller=D('readingSourceScroll');if(scroller)scroller.scrollTop=mode==='reader'?readerSourceTop:stageSourceTop;refreshButtonHotkeys();}
 function renderDashboard(){let es=db.essays;const total=es.reduce((n,e)=>n+Object.values(e.progress||{}).reduce((a,p)=>a+(p.history?.length||0),0),0);const done=es.reduce((n,e)=>n+completedCount(e),0);
  return `<div class="page-kicker">YOUR WORKSPACE <span class="dot"></span> PERSONAL LEARNING SYSTEM</div><section class="hero"><div class="hero-asterisk">✳</div><div class="hero-grid"><div class="eyebrow">ESSAY MASTERY, SYSTEMATIZED</div><h1>Study the writing. Own the style.</h1><p>Paste any model essay. Work through 13 progressive training stages. Get corrections after each exercise — then retry until the language becomes your own.</p><button class="btn" data-action="addEssay">${icon('plus')} Train a new essay</button></div></section><div class="metric-row"><div class="metric-box"><strong>${es.length.toString().padStart(2,'0')}</strong><small>ESSAYS IN LIBRARY</small></div><div class="metric-box"><strong>${done}</strong><small>EXERCISES FINISHED</small></div><div class="metric-box"><strong>${total}</strong><small>RECORDED ATTEMPTS</small></div></div><div class="section-heading"><h2>Your essay library</h2><span>${es.length} saved</span></div><div class="essay-grid">${es.map(e=>`<div class="essay-tile-wrap"><button type="button" class="essay-tile" data-action="selectEssay" data-id="${esc(e.id)}"><div class="essay-tile-header"><span class="essay-tile-type">IELTS WRITING TASK 2</span></div><h3>${esc(e.title)}</h3><p>${esc(e.question||'Self-study essay')}</p><div class="essay-tile-bottom"><span>${wordCount(e.essay)} words</span><span>${completedCount(e)} / ${STAGES.length} exercises</span></div><div class="progress-track" style="margin-top:10px"><span style="width:${Math.round(100*completedCount(e)/STAGES.length)}%"></span></div></button><button type="button" class="essay-rename-action" data-action="renameEssay" data-id="${esc(e.id)}" aria-label="Rename ${esc(e.title)}" title="Rename essay">${icon('edit')} Rename</button></div>`).join('')}<button class="essay-tile add-tile" data-action="addEssay"><div class="add-icon">${icon('plus')}</div><h3>Add a new essay</h3><p>Paste any writer’s essay to begin</p></button></div><div class="section-heading"><h2>How training works</h2><span>Gradual removal of support</span></div><div class="flow-grid"><div class="flow-card"><span class="num">01</span><div><h4>Understand</h4><p>Map the argument and collect useful lexical chunks.</p></div></div><div class="flow-card"><span class="num">02</span><div><h4>Reconstruct</h4><p>Write the author’s actual sentences with guided cues.</p></div></div><div class="flow-card"><span class="num">03</span><div><h4>Internalize</h4><p>Fill heavier gaps, then rebuild the whole essay.</p></div></div></div>`;}
-function renderOverview(){const e=selected();if(!e)return renderDashboard();const t=totals(e);return `<div class="page-kicker"><button class="sample-link" data-action="home">Dashboard</button><span class="dot"></span> ESSAY OVERVIEW</div><div class="essay-overview-header"><div><div class="eyebrow">YOUR MODEL ESSAY</div><h1 class="page-title">${esc(e.title)}</h1><p class="page-subtitle">${t.words} words · ${splitEssay(e.essay).paragraphs.length} paragraphs · ${e.plan?'AI-enhanced exercises':'Core recall training ready'}</p></div><div class="btn-group"><button class="btn btn-outline" data-action="renameEssay" data-id="${esc(e.id)}">${icon('edit')} Rename</button><button class="btn btn-outline" data-action="deleteEssay">${icon('trash')} Delete</button></div></div>${e.question?`<div class="essay-prompt">${esc(e.question)}</div>`:''}<div class="page-actions"><div class="btn-group"><button class="btn btn-dark" data-action="stage" data-id="${STAGES.find(s=>!completed(e,s.id))?.id||'1'}">${icon('arrow')} ${t.completed?'Continue training':'Start training'}</button><button class="btn btn-outline" data-action="reader">${icon('book')} Open original essay</button></div><span class="tag">${t.completed} / ${STAGES.length} exercises complete</span></div>${showSource?`<div class="study-block"><div class="eyebrow">ORIGINAL MODEL ESSAY</div><div class="essay-source" style="margin-top:13px">${esc(e.essay)}</div></div>`:''}${!e.plan?`<div class="notice">${ai.enabled?`AI is available. This essay was created in offline mode. <button class="sample-link" data-action="enhanceAI">Generate AI exercises now</button>`:'AI-generated analysis questions, true nominalization prompts, and Vietnamese translations become available once the server has an OpenAI API key. Exact-recall stages already work.'}</div>`:''}<div class="section-heading"><h2>Training roadmap</h2><span>${STAGES.length} exercises · 13 stages</span></div><div class="stage-progress-list">${STAGES.map(s=>`<button class="stage-tile" data-action="stage" data-id="${s.id}"><span class="stage-number">${esc(s.number)}</span><span class="stage-tile-info"><strong>${esc(s.title)}</strong><small>${esc(s.short)}</small></span>${completed(e,s.id)?icon('checkCircle','done-icon'):icon('chevronRight')}</button>`).join('')}</div>`;}
+function renderOverview(){const e=selected();if(!e)return renderDashboard();const t=totals(e);return `<div class="page-kicker"><button class="sample-link" data-action="home">Dashboard</button><span class="dot"></span> ESSAY OVERVIEW</div><div class="essay-overview-header"><div><div class="eyebrow">YOUR MODEL ESSAY</div><h1 class="page-title">${esc(e.title)}</h1><p class="page-subtitle">${t.words} words · ${splitEssay(e.essay).paragraphs.length} paragraphs · ${e.plan?'AI-enhanced exercises':'Core recall training ready'}</p></div><div class="btn-group"><button class="btn btn-outline" data-action="renameEssay" data-id="${esc(e.id)}">${icon('edit')} Rename</button><button class="btn btn-outline" data-action="deleteEssay">${icon('trash')} Delete</button></div></div>${e.question?`<div class="essay-prompt">${esc(e.question)}</div>`:''}<div class="page-actions"><div class="btn-group"><button class="btn btn-dark" data-action="stage" data-id="${t.completed?(STAGES.find(s=>!completed(e,s.id))?.id||'1'):'0'}">${icon('arrow')} ${t.completed?'Continue training':'Start training'}</button><button class="btn btn-outline" data-action="reader">${icon('book')} Open original essay</button></div><span class="tag">${t.completed} / ${STAGES.length} exercises complete</span></div>${showSource?`<div class="study-block"><div class="eyebrow">ORIGINAL MODEL ESSAY</div><div class="essay-source" style="margin-top:13px">${esc(e.essay)}</div></div>`:''}${!e.plan?`<div class="notice">${ai.enabled?`AI is available. This essay was created in offline mode. <button class="sample-link" data-action="enhanceAI">Generate AI exercises now</button>`:'AI-generated analysis questions, true nominalization prompts, and Vietnamese translations become available once the server has an OpenAI API key. Exact-recall stages already work.'}</div>`:''}<div class="section-heading"><h2>Training roadmap</h2><span>${STAGES.length} exercises · 13 stages</span></div><div class="stage-progress-list"><button class="stage-tile" data-action="stage" data-id="0"><span class="stage-number">00</span><span class="stage-tile-info"><strong>Highlight &amp; comment</strong><small>Optional opening exercise · your own observations</small></span></button>${STAGES.map(s=>`<button class="stage-tile" data-action="stage" data-id="${s.id}"><span class="stage-number">${esc(s.number)}</span><span class="stage-tile-info"><strong>${esc(s.title)}</strong><small>${esc(s.short)}</small></span>${completed(e,s.id)?icon('checkCircle','done-icon'):icon('chevronRight')}</button>`).join('')}</div>`;}
 function argumentWorkbookData(e){
  const p=progress(e,'1');
  p.argumentWorkbook ||= {drafts:{},updatedAt:null};
@@ -1039,7 +1058,7 @@ function renderArgumentStage(headerHtml,e){
   '<div class="reading-question-pane">'+window.ArgumentWorkbook.render(paragraphs,wb.drafts)+'</div></div>';
 }
 
-function renderStage(){const e=selected(),st=STAGES.find(x=>x.id===stageId)||STAGES[0];if(e&&stageId==='13')ensureRandomRecall(e);const b=bundle();if(!e||!b)return renderDashboard();const data=b.stages[stageId],p=progress(e,stageId),ses=p.session,n=data.tasks.length,at=Math.min(ses.current,n-1),done=completed(e,stageId);
+function renderStage(){if(stageId==='0')return renderAnnotationStage();const e=selected(),st=STAGES.find(x=>x.id===stageId)||STAGES[0];if(e&&stageId==='13')ensureRandomRecall(e);const b=bundle();if(!e||!b)return renderDashboard();const data=b.stages[stageId],p=progress(e,stageId),ses=p.session,n=data.tasks.length,at=Math.min(ses.current,n-1),done=completed(e,stageId);
  const tasks=Object.keys(ses.results).length,old=p.history.length,assist=((['2','3','8','11'].includes(st.id))&&!e.plan);
  const cloze=data.cloze;
  const clozeMeta=cloze?`<span class="tag">${cloze.totalWords} words</span><span class="tag blue">${cloze.masked} hidden (${Math.round(100*cloze.masked/cloze.totalWords)}%)</span><span class="tag">${ses.clozeResults?'Checked':'Not checked'}</span>`:'';
@@ -1067,6 +1086,99 @@ function readingSourcePanel(e,focusedParagraph=null){
 function readingMobileTabs(){
  return '<div class="reading-mobile-tabs" aria-label="Switch between essay and exercise"><button type="button" data-action="readingMobileView" data-id="question" aria-pressed="'+(readingMobileView==='question')+'" class="'+(readingMobileView==='question'?'active':'')+'">'+icon('edit')+' Questions &amp; answers</button><button type="button" data-action="readingMobileView" data-id="essay" aria-pressed="'+(readingMobileView==='essay')+'" class="'+(readingMobileView==='essay'?'active':'')+'">'+icon('book')+' Original essay</button></div>';
 }
+/* Optional opening exercise: source-linked comments, separate from scored stages. */
+const ANNOTATION_COLORS=['#fff0a8','#dceaff','#dcf4df','#f2dfff','#ffdfd1','#d5f3f5'];
+function annotationData(e){
+ const p=progress(e,'0');
+ p.annotationNotebook ||= {entries:[],draft:{},updatedAt:null};
+ p.annotationNotebook.entries ||= [];
+ p.annotationNotebook.draft ||= {};
+ return p.annotationNotebook;
+}
+function activeAnnotations(e){return annotationData(e).entries.filter(n=>!n.deleted);}
+function linkedAnnotation(e,n){return Number.isInteger(n.start)&&Number.isInteger(n.end)&&n.start>=0&&n.end>n.start&&n.end<=e.essay.length&&e.essay.slice(n.start,n.end)===n.quote;}
+function annotationPassage(e,notes){
+ const valid=notes.filter(n=>linkedAnnotation(e,n));
+ const bounds=[...new Set([0,e.essay.length,...valid.flatMap(n=>[n.start,n.end])])].sort((a,b)=>a-b);
+ let html='';
+ for(let i=0;i<bounds.length-1;i++){
+  const start=bounds[i],end=bounds[i+1],cover=valid.filter(n=>n.start<=start&&n.end>=end);
+  const text=esc(e.essay.slice(start,end));
+  html+=cover.length?'<mark class="annotation-run" data-annotation-ids="'+cover.map(n=>esc(n.id)).join(' ')+'" style="background:'+ANNOTATION_COLORS[notes.indexOf(cover[0])%ANNOTATION_COLORS.length]+'">'+text+'</mark>':text;
+  for(const n of valid.filter(n=>n.end===end)){
+   const index=notes.indexOf(n);
+   html+='<button type="button" class="annotation-marker" data-annotation-marker data-action="annotationFocus" data-id="'+esc(n.id)+'" style="background:'+ANNOTATION_COLORS[index%ANNOTATION_COLORS.length]+'" aria-label="Go to comment '+(index+1)+'">'+(index+1)+'</button>';
+  }
+ }
+ return html;
+}
+function renderAnnotationStage(){
+ const e=selected();if(!e)return renderDashboard();
+ const data=annotationData(e),notes=activeAnnotations(e),draft=data.draft;
+ return '<header class="exercise-toolbar"><div class="exercise-identity"><span class="exercise-number">00</span><h1 class="exercise-stage-title">Highlight &amp; comment</h1><button class="sample-link exercise-essay-link" data-action="overview">'+esc(e.title)+'</button></div><div class="exercise-controls"><button class="btn btn-blue" data-action="stage" data-id="1">Continue to Argument anatomy</button></div></header>'+
+ '<p class="annotation-instructions">Select any passage in the essay, then write a comment. Matching numbers and colors connect every comment to its highlight. Your notes save automatically.</p>'+
+ '<div class="annotation-grid"><section class="annotation-source"><h2>Model essay</h2>'+(e.question?'<p class="task-context">'+esc(e.question)+'</p>':'')+'<div id="annotationPassage" class="annotation-passage" aria-label="Select a passage to annotate" tabindex="0">'+annotationPassage(e,notes)+'</div></section>'+
+ '<aside class="annotation-notebook"><h2>Comments · '+notes.length+'</h2><section class="annotation-composer"><p id="annotationSelectionHint">'+(draft.editingId?'Editing comment':draft.quote?'Selected passage':'Select text in the essay to begin.')+'</p><blockquote id="annotationSelectedQuote">'+esc(draft.quote||'')+'</blockquote><label for="annotationComment">Your comment</label><textarea id="annotationComment" maxlength="5000" rows="3" placeholder="What do you notice about this passage?">'+esc(draft.comment||'')+'</textarea><div class="btn-group"><button class="btn btn-blue" id="annotationSave" data-action="annotationSave" '+(!draft.quote||!draft.comment?.trim()?'disabled':'')+'>'+(draft.editingId?'Save changes':'Save comment')+'</button><button class="btn btn-outline" data-action="annotationCancel">Clear selection</button></div><p id="annotationSaveStatus" role="status">Drafts and comments are saved with this essay.</p></section><div id="annotationComments">'+
+ (notes.length?notes.map((n,i)=>'<article class="annotation-card" id="annotation-card-'+esc(n.id)+'" data-annotation-card="'+esc(n.id)+'" style="--annotation-color:'+ANNOTATION_COLORS[i%ANNOTATION_COLORS.length]+'"><button class="annotation-number" data-action="annotationFocus" data-id="'+esc(n.id)+'" aria-label="Show highlight '+(i+1)+'">'+(i+1)+'</button><blockquote>'+esc(n.quote)+'</blockquote>'+(!linkedAnnotation(e,n)?'<p>Source text changed; this comment is kept but its highlight is not attached.</p>':'')+'<p class="annotation-comment-text">'+esc(n.comment)+'</p><div class="btn-group"><button class="btn btn-outline" data-action="annotationEdit" data-id="'+esc(n.id)+'">Edit</button><button class="btn btn-ghost" data-action="annotationDelete" data-id="'+esc(n.id)+'">Remove</button></div></article>').join(''):'<p>No comments yet. Highlight a phrase or sentence to add your first note.</p>')+'</div></aside></div>';
+}
+function writeAnnotation(e){
+ const data=annotationData(e),d=data.draft;
+ if(!d.comment?.trim()||!linkedAnnotation(e,d))return false;
+ let note=d.editingId?data.entries.find(n=>n.id===d.editingId&&!n.deleted):null;
+ if(d.editingId&&!note)return false;
+ const now=new Date().toISOString();
+ if(!note){note={id:ID(),createdAt:now};data.entries.push(note);}
+ Object.assign(note,{start:d.start,end:d.end,quote:d.quote,comment:d.comment.trim(),updatedAt:now});
+ data.updatedAt=now;data.draft={};return note.id;
+}
+function annotationOffset(passage,node,offset){
+ const prefix=document.createRange();prefix.selectNodeContents(passage);prefix.setEnd(node,offset);
+ const content=prefix.cloneContents();content.querySelectorAll('[data-annotation-marker]').forEach(n=>n.remove());
+ return content.textContent.length;
+}
+function captureAnnotationSelection(){
+ if(mode!=='stage'||stageId!=='0')return;
+ const passage=D('annotationPassage'),selection=window.getSelection();
+ if(!passage||!selection||selection.isCollapsed||!selection.rangeCount)return;
+ const range=selection.getRangeAt(0);
+ if(!passage.contains(range.startContainer)||!passage.contains(range.endContainer))return;
+ const e=selected();if(!e)return;
+ let start=annotationOffset(passage,range.startContainer,range.startOffset),end=annotationOffset(passage,range.endContainer,range.endOffset);
+ const raw=e.essay.slice(start,end),trimmed=raw.trim();if(!trimmed)return;
+ start+=raw.length-raw.trimStart().length;end=start+trimmed.length;
+ const data=annotationData(e);
+ if(data.draft.start===start&&data.draft.end===end&&!data.draft.editingId)return;
+ data.draft={start,end,quote:e.essay.slice(start,end),comment:D('annotationComment')?.value||''};data.updatedAt=new Date().toISOString();
+ D('annotationSelectedQuote').textContent=data.draft.quote;
+ D('annotationSelectionHint').textContent='Selected passage';
+ D('annotationSave').textContent='Save comment';D('annotationSave').disabled=!data.draft.comment.trim();save();
+}
+function focusAnnotation(id,focusSource=false){
+ document.querySelectorAll('[data-annotation-ids]').forEach(el=>el.classList.toggle('is-linked',el.dataset.annotationIds.split(' ').includes(id)));
+ document.querySelectorAll('[data-annotation-card]').forEach(el=>el.classList.toggle('is-linked',el.dataset.annotationCard===id));
+ const note=D('annotation-card-'+id);if(!focusSource)note?.scrollIntoView({block:'nearest',behavior:'smooth'});
+ const mark=[...document.querySelectorAll('[data-annotation-ids]')].find(el=>el.dataset.annotationIds.split(' ').includes(id));if(focusSource)mark?.scrollIntoView({block:'nearest',behavior:'smooth'});
+}
+function annotationClick(ev){
+ const button=ev.target.closest?.('[data-action]');if(!button?.dataset.action.startsWith('annotation'))return;
+ const e=selected();if(!e)return;const data=annotationData(e),id=button.dataset.id;
+ if(button.dataset.action==='annotationFocus'){focusAnnotation(id,button.classList.contains('annotation-number'));return;}
+ if(button.dataset.action==='annotationSave'){
+  const saved=writeAnnotation(e);if(!saved)return toast('Select a passage and enter a comment first.');
+  save();render();focusAnnotation(saved);return;
+ }
+ if(button.dataset.action==='annotationEdit'){
+  const note=data.entries.find(n=>n.id===id&&!n.deleted);if(!note)return;
+  data.draft={start:note.start,end:note.end,quote:note.quote,comment:note.comment,editingId:note.id};
+ }else if(button.dataset.action==='annotationDelete'){
+  const note=data.entries.find(n=>n.id===id&&!n.deleted);if(!note)return;
+  note.deleted=true;note.updatedAt=new Date().toISOString();
+  if(data.draft.editingId===id)data.draft={};
+ }else if(button.dataset.action==='annotationCancel')data.draft={};else return;
+ data.updatedAt=new Date().toISOString();save();render();
+ if(button.dataset.action==='annotationEdit')D('annotationComment')?.focus();
+}
+
 function renderReader(){
  const e=selected();if(!e)return renderDashboard();
  return '<div class="reader-page"><header class="exercise-toolbar" aria-label="Original essay controls"><div class="exercise-identity"><h1 class="exercise-stage-title">Read the original essay</h1><button class="sample-link exercise-essay-link" data-action="overview">'+esc(e.title)+'</button></div><div class="exercise-controls"><button class="btn btn-outline" data-action="backFromReader">'+icon('chevronLeft')+' Back to '+(readerReturn==='stage'?'exercise':'overview')+'</button><button class="btn btn-dark" data-action="stage" data-id="'+stageId+'">'+icon('edit')+' '+(readerReturn==='stage'?'Resume exercise':'Start practice')+'</button></div></header>'+readingSourcePanel(e)+'</div>';
@@ -1439,7 +1551,18 @@ function removeFinding(essayId,id){
  n.deleted=true;n.text='';n.updatedAt=new Date().toISOString();save();renderFindingSide();if(mode==='findings')render();toast('Finding deleted.');
 }
 
-function eventBindings(){D('findingForm').addEventListener('submit',submitFinding);D('quickFindingForm').addEventListener('submit',submitQuickFinding);D('quickFindingInput').addEventListener('input',ev=>{const input=ev.target;if(input.dataset.essay)quickFindingDrafts.set(input.dataset.essay,input.value);D('quickFindingSave').disabled=!input.value.trim()||input.disabled;});for(const el of document.querySelectorAll('[data-icon]'))el.innerHTML=icon(el.dataset.icon);
+function eventBindings(){
+ document.addEventListener('selectionchange',captureAnnotationSelection);
+ document.addEventListener('pointerup',captureAnnotationSelection);
+ document.addEventListener('keyup',captureAnnotationSelection);
+ document.addEventListener('click',annotationClick);
+ document.addEventListener('input',ev=>{
+  if(ev.target.id!=='annotationComment'||!selected())return;
+  const data=annotationData(selected());data.draft.comment=ev.target.value;data.updatedAt=new Date().toISOString();
+  D('annotationSave').disabled=!data.draft.quote||!ev.target.value.trim();
+  D('annotationSaveStatus').textContent='Draft saved';save();
+ });
+D('findingForm').addEventListener('submit',submitFinding);D('quickFindingForm').addEventListener('submit',submitQuickFinding);D('quickFindingInput').addEventListener('input',ev=>{const input=ev.target;if(input.dataset.essay)quickFindingDrafts.set(input.dataset.essay,input.value);D('quickFindingSave').disabled=!input.value.trim()||input.disabled;});for(const el of document.querySelectorAll('[data-icon]'))el.innerHTML=icon(el.dataset.icon);
  D('menuToggle').onclick=()=>D('sidebar').classList.toggle('open');D('brandHome').onclick=()=>setMode('dashboard');D('newEssayTop').onclick=showCreate;D('newEssaySide').onclick=showCreate;D('navHome').onclick=()=>setMode('dashboard');D('navReader').onclick=()=>{if(selected())setMode('reader');};D('settingsButton').onclick=()=>{settings();openModal('settingsModal');};D('exportButton').onclick=exportProgress;D('importButton').onclick=()=>D('importFile').click();
  D('importFile').onchange=async e=>{const f=e.target.files?.[0];if(!f)return;try{importProgress(await f.text());}catch(error){toast(error.message);}e.target.value='';};
  D('essayInput').addEventListener('input',e=>D('inputWordCount').textContent=wordCount(e.target.value)+' words');D('essayForm').addEventListener('submit',createEssay);D('renameEssayForm').addEventListener('submit',submitRenameEssay);D('renameEssayModal').addEventListener('keydown',ev=>{if(ev.key==='Escape'){ev.preventDefault();closeModal('renameEssayModal');}});
