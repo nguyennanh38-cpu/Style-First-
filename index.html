@@ -725,7 +725,7 @@ button.btn:is([data-action="redo"],[data-action="retryTask"],[data-action="redoC
 @media(max-width:1100px){.annotation-grid{grid-template-columns:minmax(0,1fr)}.annotation-notebook{max-height:none}.annotation-passage{max-height:60dvh}}
 /* Annotation connections and direct comment preview. */
 .annotation-grid{position:relative}
-.annotation-run{cursor:pointer}
+.annotation-run{cursor:text;user-select:text;-webkit-user-select:text}
 .annotation-popup{position:fixed;z-index:80;width:min(360px,calc(100vw - 20px));max-height:calc(100dvh - 24px);overflow:auto;background:white;color:#17263a;border:1px solid #92afd9;border-radius:9px;box-shadow:0 5px 24px #233b5930;padding:12px;font-size:16px;line-height:1.5}
 .annotation-popup[hidden]{display:none}
 .annotation-popup-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
@@ -1146,7 +1146,7 @@ function annotationPassage(e,notes){
  for(let i=0;i<bounds.length-1;i++){
   const start=bounds[i],end=bounds[i+1],cover=valid.filter(n=>n.start<=start&&n.end>=end);
   const text=esc(e.essay.slice(start,end));
-  html+=cover.length?'<mark class="annotation-run" data-annotation-ids="'+cover.map(n=>esc(n.id)).join(' ')+'" style="background:'+annotationBackground(cover,colors)+'" title="'+cover.length+' linked comment'+(cover.length===1?'':'s')+'">'+text+'</mark>':text;
+  html+=cover.length?'<mark class="annotation-run" data-annotation-ids="'+cover.map(n=>esc(n.id)).join(' ')+'" style="background:'+annotationBackground(cover,colors)+'">'+text+'</mark>':text;
   for(const n of valid.filter(n=>n.end===end)){
    const index=notes.indexOf(n);
    html+='<button type="button" class="annotation-marker" data-annotation-marker data-action="annotationFocus" data-id="'+esc(n.id)+'" style="background:'+colors.get(n.id)+'" aria-label="Go to comment '+(index+1)+'">'+(index+1)+'</button>';
@@ -1158,7 +1158,7 @@ function renderAnnotationStage(){
  const e=selected();if(!e)return renderDashboard();
  const data=annotationData(e),notes=activeAnnotations(e),draft=data.draft,colors=annotationColors(e);
  return '<header class="exercise-toolbar"><div class="exercise-identity"><span class="exercise-number">00</span><h1 class="exercise-stage-title">Highlight &amp; comment</h1><button class="sample-link exercise-essay-link" data-action="overview">'+esc(e.title)+'</button></div><div class="exercise-controls"><button class="btn btn-blue" data-action="stage" data-id="1">Continue to Argument anatomy</button></div></header>'+
- '<p class="annotation-instructions">Select a passage, then press Tab to write a comment. Click a highlight to reveal its comment. Matching colors and numbers identify comments. A passage may have several overlapping comments.</p>'+
+ '<p class="annotation-instructions">Select a passage, then press Tab to write a comment. Click a numbered marker to reveal its comment. Highlighted text remains freely selectable. Matching colors and numbers identify comments. A passage may have several overlapping comments.</p>'+
  '<div class="annotation-grid" id="annotationGrid"><div id="annotationPopup" class="annotation-popup" hidden role="region" aria-label="Comment on highlighted passage"></div><section class="annotation-source"><h2>Model essay</h2>'+(e.question?'<p class="task-context">'+esc(e.question)+'</p>':'')+'<div id="annotationPassage" class="annotation-passage" aria-label="Select a passage to annotate" tabindex="0">'+annotationPassage(e,notes)+'</div></section>'+
  '<aside class="annotation-notebook"><h2>Comments · '+notes.length+'</h2><section class="annotation-composer"><p id="annotationSelectionHint">'+(draft.editingId?'Editing comment':draft.quote?'Selected passage · Tab to comment':'Select text in the essay to begin.')+'</p><blockquote id="annotationSelectedQuote">'+esc(draft.quote||'')+'</blockquote><label for="annotationComment">Your comment</label><textarea id="annotationComment" maxlength="5000" rows="3" placeholder="What do you notice about this passage?">'+esc(draft.comment||'')+'</textarea><div class="btn-group"><button class="btn btn-blue" id="annotationSave" data-action="annotationSave" '+(!draft.quote||!draft.comment?.trim()?'disabled':'')+'>'+(draft.editingId?'Save changes':'Save comment')+'</button><button class="btn btn-outline" data-action="annotationCancel">Clear selection</button></div><p id="annotationSaveStatus" role="status">Drafts and comments are saved with this essay.</p></section><div id="annotationComments">'+
  (notes.length?notes.map((n,i)=>'<article class="annotation-card" id="annotation-card-'+esc(n.id)+'" data-annotation-card="'+esc(n.id)+'" style="--annotation-color:'+colors.get(n.id)+'"><button class="annotation-number" data-action="annotationFocus" data-id="'+esc(n.id)+'" aria-label="Show highlight '+(i+1)+'">'+(i+1)+'</button><blockquote>'+esc(n.quote)+'</blockquote>'+(!linkedAnnotation(e,n)?'<p>Source text changed; this comment is kept but its highlight is not attached.</p>':'')+'<p class="annotation-comment-text">'+esc(n.comment)+'</p><div class="btn-group"><button class="btn btn-outline" data-action="annotationEdit" data-id="'+esc(n.id)+'">Edit</button><button class="btn btn-ghost" data-action="annotationDelete" data-id="'+esc(n.id)+'">Remove</button></div></article>').join(''):'<p>No comments yet. Highlight a phrase or sentence to add your first note.</p>')+'</div></aside></div>';
@@ -1274,20 +1274,12 @@ function annotationClick(ev){
  if(mode!=='stage'||stageId!=='0')return;
  const button=ev.target.closest?.('[data-action]');
  if(!button?.dataset.action.startsWith('annotation')){
-  const mark=ev.target.closest?.('#annotationPassage [data-annotation-ids]');
-  if(mark){
-   // Only suppress a real drag-selection, never an ordinary click on highlighted text.
-   if(annotationDragged||ev.detail>1)return;
-   const ids=mark.dataset.annotationIds.split(' ').filter(Boolean);
-   if(ids.length)focusAnnotation(ids[0],false,true,ids);
-   return;
-  }
   if(!ev.target.closest?.('#annotationPopup'))hideAnnotationPopup();
   return;
  }
  if(button.dataset.action==='annotationClosePopup'){hideAnnotationPopup();return;}
  const e=selected();if(!e)return;const data=annotationData(e),id=button.dataset.id;
- if(button.dataset.action==='annotationFocus'){focusAnnotation(id,button.classList.contains('annotation-number'),button.classList.contains('annotation-marker'));return;}
+ if(button.dataset.action==='annotationFocus'){if(button.classList.contains('annotation-marker')&&annotationDragged)return;focusAnnotation(id,button.classList.contains('annotation-number'),button.classList.contains('annotation-marker'));return;}
  if(button.dataset.action==='annotationSave'){
   const saved=writeAnnotation(e);if(!saved)return toast('Select a passage and enter a comment first.');
   save();render();focusAnnotation(saved);return;
