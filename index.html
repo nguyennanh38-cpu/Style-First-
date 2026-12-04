@@ -1415,7 +1415,7 @@ function showAnnotationPopup(ids){
  if(!notes.length)return;
  annotationPopupIds=notes.map(n=>n.id);
  pop.innerHTML='<div class="annotation-popup-head"><strong>Comment'+(notes.length>1?'s':'')+'</strong><button type="button" class="annotation-popup-close" data-action="annotationClosePopup" aria-label="Close comment popup">×</button></div>'+
- notes.map(n=>'<div class="annotation-popup-note" style="--annotation-color:'+colors.get(n.id)+'"><span class="annotation-number">'+(all.indexOf(n)+1)+'</span><blockquote>'+esc(n.quote)+'</blockquote><p>'+richHTML(e,n.comment)+'</p><button type="button" class="btn btn-outline" data-action="annotationFocus" data-id="'+esc(n.id)+'">Show comment in notebook</button></div>').join('');
+ notes.map(n=>'<div class="annotation-popup-note" style="--annotation-color:'+colors.get(n.id)+'"><span class="annotation-number">'+(all.indexOf(n)+1)+'</span><p>'+richHTML(e,n.comment)+'</p><button type="button" class="btn btn-outline" data-action="annotationFocus" data-id="'+esc(n.id)+'">Show comment in notebook</button></div>').join('');
  pop.hidden=false;positionAnnotationPopup();
 }
 function focusAnnotation(id,focusSource=false,popup=false,ids=[id]){
