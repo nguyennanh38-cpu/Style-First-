@@ -768,7 +768,20 @@ button.btn:is([data-action="redo"],[data-action="retryTask"],[data-action="redoC
 .rich-mirror>div{box-sizing:border-box;margin:0;min-height:100%;word-break:normal}
 .rich-mirror strong{font-weight:inherit;text-shadow:.45px 0 currentColor,-.35px 0 currentColor}
 .rich-mirror em{font-style:italic}.rich-mirror u{text-decoration:underline}.rich-mirror s{text-decoration:line-through}
-.important-note-source{font-size:14px;font-weight:600;color:#526579;overflow-wrap:anywhere}.important-note-empty{margin:6px 0 0;font-size:13px;color:#64748b}.important-note-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}.important-note-card summary{padding-left:26px}</style>
+.important-note-source{font-size:14px;font-weight:600;color:#526579;overflow-wrap:anywhere}.important-note-empty{margin:6px 0 0;font-size:13px;color:#64748b}.important-note-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}.important-note-card summary{padding-left:26px}
+.important-note-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));max-height:380px;align-items:start;gap:8px}
+.important-note-card{padding:10px;min-width:0}
+.important-thread-details summary{display:block;position:relative;list-style:none;cursor:pointer;padding-left:24px}
+.important-thread-details summary::-webkit-details-marker{display:none}
+.important-thread-details[open] .important-note-preview{display:none}
+.important-thread-details[open] .important-note-meta{margin-bottom:6px;font-weight:650}
+.thread-entry{white-space:pre-wrap;overflow-wrap:anywhere}
+.thread-followup{border-top:1px solid #dce3ec;margin-top:7px;padding-top:7px}
+.important-thread-form{display:flex;gap:5px;align-items:flex-end;margin-top:8px;border-top:1px solid #dce3ec;padding-top:7px}
+.important-thread-input{flex:1;min-width:0;min-height:46px;max-height:180px;resize:vertical;border:1px solid #cbd5e1;border-radius:5px;padding:6px 8px;background:white;color:#17263a;font:inherit;font-size:16px;line-height:1.4}
+.important-thread-form .btn{font-size:13px;padding:6px 9px;white-space:nowrap;min-height:32px}
+.thread-side-count{font-size:12px;color:#617085;margin-top:4px}
+</style>
   <title>Style First — Writing Mastery Lab</title>
 </head>
 <body>
@@ -1242,7 +1255,7 @@ function richHTML(e,text,limit=text.length){
  return html;
 }
 function richEssay(field){
- if(field.id==='importantNoteInput')return importantNoteOwner(field);
+ if(field.id==='importantNoteInput'||field.classList?.contains('important-thread-input'))return importantNoteOwner(field);
  if(field.id==='findingText')return db.essays.find(e=>e.id===findingEdit?.essayId)||selected();
  if(field.id==='quickFindingInput')return db.essays.find(e=>e.id===field.dataset.essay)||selected();
  return selected();
@@ -1307,17 +1320,56 @@ function notePreview(text){
  const words=[...String(text||'').matchAll(/\S+/g)];
  return {count:words.length,end:words.length>100?words[99].index+words[99][0].length:String(text||'').length};
 }
-const importantNoteDrafts=new Map();
+const importantNoteDrafts=new Map(),importantThreadDrafts=new Map(),importantThreadOpen=new Set();
 function importantNoteOwner(field){return field?.dataset?.essay?db.essays.find(e=>e.id===field.dataset.essay):null;}
-function rememberImportantDraft(){const field=D('importantNoteInput');if(field?.dataset.essay)importantNoteDrafts.set(field.dataset.essay,field.value);}
+function threadKey(essayId,noteId){return JSON.stringify([essayId,noteId]);}
+function threadEntries(n){return (Array.isArray(n.threadEntries)?n.threadEntries:[]).filter(x=>x&&typeof x.id==='string'&&typeof x.text==='string'&&x.text.trim()).sort((a,b)=>String(a.createdAt||'').localeCompare(String(b.createdAt||''))||a.id.localeCompare(b.id));}
+function threadParts(n){return [{text:n.text},...threadEntries(n)];}
+function threadPreview(e,n,limit=100){
+ let remaining=limit,count=0;const parts=threadParts(n),html=[];
+ for(const [index,part] of parts.entries()){
+  const words=[...String(part.text||'').matchAll(/\S+/g)];count+=words.length;
+  if(remaining<=0)continue;
+  const end=words.length>remaining?words[remaining-1].index+words[remaining-1][0].length:part.text.length;
+  html.push('<div class="thread-entry'+(index?' thread-followup':'')+'">'+richHTML(e,part.text,end)+'</div>');remaining-=words.length;
+ }
+ return {html:html.join(''),count};
+}
+function threadFull(e,n){return threadParts(n).map((p,i)=>'<div class="thread-entry'+(i?' thread-followup':'')+'">'+richHTML(e,p.text)+'</div>').join('');}
+function rememberImportantDraft(){
+ const field=D('importantNoteInput');if(field?.dataset.essay)importantNoteDrafts.set(field.dataset.essay,field.value);
+ document.querySelectorAll('.important-thread-input').forEach(x=>importantThreadDrafts.set(threadKey(x.dataset.essay,x.dataset.note),x.value));
+}
+function appendThreadEntry(e,noteId,text,now=new Date().toISOString()){
+ const n=e?.findings?.find(x=>x.id===noteId&&!x.deleted);text=String(text||'').trim();
+ if(!n||!text||text.length>5000)return false;
+ n.threadEntries=Array.isArray(n.threadEntries)?n.threadEntries:[];
+ n.threadEntries.push({id:ID(),text,createdAt:now});
+ return true;
+}
+function submitThreadEntry(field){
+ const e=importantNoteOwner(field),noteId=field?.dataset.note;if(!e||!noteId||!field.value.trim())return false;
+ const raw=field.value,value=raw.trim(),offset=raw.indexOf(value);
+ const ranges=richCompress(richBits(raw,richRanges(e,raw)).slice(offset,offset+value.length));
+ if(!appendThreadEntry(e,noteId,value)){toast('Unable to add to thread.');return false;}
+ if(ranges.length)richWrite(e,value,ranges);
+ const key=threadKey(e.id,noteId);importantThreadDrafts.delete(key);field.value='';
+ const scroll=document.querySelector('.important-note-grid')?.scrollTop||0;
+ save();render();const grid=document.querySelector('.important-note-grid');if(grid)grid.scrollTop=scroll;
+ const next=[...document.querySelectorAll('.important-thread-input')].find(x=>x.dataset.essay===e.id&&x.dataset.note===noteId);
+ next?.focus({preventScroll:true});toast('Added to this thought.');return true;
+}
 function renderImportantNotes(e){
- const notes=activeFindings(e);
+ // The panel only contains real threads belonging to this essay. Legacy workbook notes remain in All Findings.
+ const notes=activeFindings(e).filter(n=>!n.legacyNotebook);
  return '<section class="important-notes" data-essay="'+esc(e.id)+'" aria-label="Important notes for '+esc(e.title)+'"><div class="important-notes-head"><h2>Important Notes <span>'+notes.length+'</span><small class="important-note-source"> · '+esc(e.title)+'</small></h2><span class="important-format-hint">⌘B Bold · ⌘U Underline · ⌘⇧X Strike · ⌘I Italic</span></div>'+
- '<form id="importantNoteForm"><textarea id="importantNoteInput" data-essay="'+esc(e.id)+'" rows="2" maxlength="5000" aria-label="Write an important note for '+esc(e.title)+'" placeholder="Record your thinking for this essay…">'+esc(importantNoteDrafts.get(e.id)||'')+'</textarea><button type="submit" class="btn btn-blue">Save note</button></form>'+
+ '<form id="importantNoteForm"><textarea id="importantNoteInput" data-essay="'+esc(e.id)+'" rows="2" maxlength="5000" aria-label="Start a new thought for '+esc(e.title)+'" placeholder="Start a new thread for this essay…">'+esc(importantNoteDrafts.get(e.id)||'')+'</textarea><button type="submit" class="btn btn-blue">New thread</button></form>'+
  (notes.length?'<div class="important-note-grid">'+notes.map((n,i)=>{
-  const preview=notePreview(n.text);
-  return '<details class="important-note-card"><summary><span class="important-note-number">'+(i+1)+'</span><span class="important-note-preview">'+richHTML(e,n.text,preview.end)+(preview.count>100?'…':'')+'</span><span class="important-note-meta">'+preview.count+' words'+(preview.count>100?' · Read more':'')+'</span></summary><div class="important-note-full">'+richHTML(e,n.text)+'</div><div class="important-note-actions">'+findingActions(e,n)+'</div></details>';
- }).join('')+'</div>':'<p class="important-note-empty">No notes for this essay yet.</p>')+'</section>';
+  const preview=threadPreview(e,n),key=threadKey(e.id,n.id),entries=threadEntries(n);
+  const attrs=' data-essay="'+esc(e.id)+'" data-note="'+esc(n.id)+'"';
+  return '<article class="important-note-card"><details class="important-thread-details"'+attrs+(importantThreadOpen.has(key)?' open':'')+'><summary><span class="important-note-number">'+(i+1)+'</span><div class="important-note-preview">'+preview.html+(preview.count>100?'…':'')+'</div><span class="important-note-meta">'+(entries.length+1)+' '+(entries.length?'entries':'entry')+' · '+preview.count+' words'+(preview.count>100?' · Read more':' · Expand')+'</span></summary><div class="important-note-full">'+threadFull(e,n)+'</div><div class="important-note-actions">'+findingActions(e,n)+'</div></details>'+
+  '<form class="important-thread-form"><textarea class="important-thread-input"'+attrs+' rows="2" maxlength="5000" aria-label="Continue thought '+(i+1)+'" placeholder="Continue this thought…">'+esc(importantThreadDrafts.get(key)||'')+'</textarea><button type="submit" class="btn btn-outline" title="Add to this thread (Enter)">Add ↵</button></form></article>';
+ }).join('')+'</div>':'<p class="important-note-empty">No threads for this essay yet.</p>')+'</section>';
 }
 function submitImportantNote(ev){
  ev?.preventDefault();const field=D('importantNoteInput'),e=importantNoteOwner(field);if(!e||!field?.value.trim())return;
@@ -1758,6 +1810,7 @@ function runShortcut(id,target){
 function shortcutKeydown(ev){
  if(ev.isComposing||ev.keyCode===229)return;
  if(!shortcutRecording&&!ev.defaultPrevented){const chord=shortcutChord(ev),id=Object.keys(RICH_BITS).find(k=>getShortcuts()[k]===chord);if(id&&richKeyAction(id,ev.target)){ev.preventDefault();ev.stopImmediatePropagation();return;}}
+ if(ev.target?.classList?.contains('important-thread-input')&&ev.key==='Enter'&&!ev.shiftKey&&!ev.ctrlKey&&!ev.metaKey&&!ev.altKey&&!shortcutRecording){ev.preventDefault();ev.stopImmediatePropagation();if(!ev.repeat)submitThreadEntry(ev.target);return;}
  if(ev.target?.id==='importantNoteInput'&&ev.key==='Enter'&&!ev.shiftKey&&!ev.ctrlKey&&!ev.metaKey&&!ev.altKey&&!shortcutRecording){ev.preventDefault();ev.stopImmediatePropagation();if(!ev.repeat)submitImportantNote();return;}
  if(ev.target?.id==='quickFindingInput'&&ev.key==='Enter'&&!ev.shiftKey&&!ev.ctrlKey&&!ev.metaKey&&!ev.altKey&&!shortcutRecording){ev.preventDefault();ev.stopImmediatePropagation();if(!ev.repeat)submitQuickFinding();return;}
  if(shortcutRecording){
@@ -1816,7 +1869,7 @@ function renderFindingSide(){
  const input=D('quickFindingInput');if(input){const next=e?.id||'';if(input.dataset.essay!==next){if(input.dataset.essay)quickFindingDrafts.set(input.dataset.essay,input.value);input.dataset.essay=next;input.value=quickFindingDrafts.get(next)||'';}input.disabled=!e;D('quickFindingSave').disabled=!e||!input.value.trim();}refreshFindingHint();
  D('findingAllSide').textContent='All findings ('+findingsCount()+') →';
  D('navFindings').classList.toggle('active',mode==='findings');
- list.innerHTML=notes.length?notes.map(n=>'<div class="finding-side-card">'+richHTML(e,n.text)+findingActions(e,n,true)+'</div>').join(''):'<p class="finding-empty">No findings saved for this essay yet.</p>';
+ list.innerHTML=notes.length?notes.map(n=>'<div class="finding-side-card">'+richHTML(e,n.text)+(threadEntries(n).length?'<div class="thread-side-count">'+threadEntries(n).length+' more entries</div>':'')+findingActions(e,n,true)+'</div>').join(''):'<p class="finding-empty">No findings saved for this essay yet.</p>';
  list.scrollTop=top;
 }
 function renderFindings(){
@@ -1824,7 +1877,7 @@ function renderFindings(){
  let number=0;
  const groups=db.essays.filter(e=>activeFindings(e).length);
  return '<header class="findings-toolbar"><div><h1 class="page-title">Interesting findings</h1><p class="page-subtitle">'+total+' saved · '+groups.length+' source essays</p></div><button class="btn btn-blue" data-action="addFinding" '+(!selected()?'disabled':'')+'>+ Add finding</button></header>'+
- (groups.length?groups.map(e=>'<section class="findings-group"><div class="findings-group-head">'+findingSource(e)+'<span class="tag">'+activeFindings(e).length+' findings</span></div>'+activeFindings(e).map(n=>'<article class="findings-note" aria-label="Finding '+(++number)+'"><span class="finding-number" aria-hidden="true">'+number+'</span><div class="finding-content"><p class="findings-note-text">'+esc(n.text)+'</p><div class="findings-note-meta"><span>Source: '+esc(e.title)+'</span>'+findingActions(e,n)+'</div></div></article>').join('')+'</section>').join(''):'<div class="study-block">No findings yet. Add your first observation from an essay using the sidebar.</div>');
+ (groups.length?groups.map(e=>'<section class="findings-group"><div class="findings-group-head">'+findingSource(e)+'<span class="tag">'+activeFindings(e).length+' findings</span></div>'+activeFindings(e).map(n=>'<article class="findings-note" aria-label="Finding '+(++number)+'"><span class="finding-number" aria-hidden="true">'+number+'</span><div class="finding-content"><div class="findings-note-text">'+threadFull(e,n)+'</div><div class="findings-note-meta"><span>Source: '+esc(e.title)+'</span>'+findingActions(e,n)+'</div></div></article>').join('')+'</section>').join(''):'<div class="study-block">No findings yet. Add your first observation from an essay using the sidebar.</div>');
 }
 function showFindingEditor(essayId,noteId){
  const e=db.essays.find(x=>x.id===essayId)||(!essayId?selected():null);if(!e)return toast('Select a source essay first.');
@@ -1849,12 +1902,13 @@ function submitFinding(ev){
  save();closeModal('findingModal');findingEdit=null;renderFindingSide();if(mode==='findings'||mode==='stage'&&stageId==='0')render();toast('Finding saved.');
 }
 function removeFinding(essayId,id){
- const e=db.essays.find(x=>x.id===essayId),n=e?.findings?.find(x=>x.id===id&&!x.deleted);if(!n||!confirm('Delete this finding?'))return;
+ const e=db.essays.find(x=>x.id===essayId),n=e?.findings?.find(x=>x.id===id&&!x.deleted);if(!n||!confirm(threadEntries(n).length?'Delete this thread and all its entries?':'Delete this finding?'))return;
  n.deleted=true;n.text='';n.updatedAt=new Date().toISOString();save();renderFindingSide();if(mode==='findings'||mode==='stage'&&stageId==='0')render();toast('Finding deleted.');
 }
 
 function eventBindings(){
- document.addEventListener('submit',ev=>{if(ev.target.id==='importantNoteForm')submitImportantNote(ev);});
+ document.addEventListener('submit',ev=>{if(ev.target.id==='importantNoteForm')submitImportantNote(ev);else if(ev.target.matches?.('.important-thread-form')){ev.preventDefault();submitThreadEntry(ev.target.querySelector('textarea'));}});
+ document.addEventListener('toggle',ev=>{const el=ev.target;if(!el.matches?.('.important-thread-details'))return;const k=threadKey(el.dataset.essay,el.dataset.note);if(el.open)importantThreadOpen.add(k);else importantThreadOpen.delete(k);richSchedule();},true);
  document.addEventListener('input',richInput,true);
  document.addEventListener('input',ev=>{if(ev.target.id==='importantNoteInput')rememberImportantDraft();});
  document.addEventListener('focusin',richSchedule);
