@@ -69,13 +69,24 @@ function originAllowed(req){
 }
 const cleanStr=(x,n)=>String(x||'').slice(0,n);
 
+function mergeThreadEntries(a,b){
+ const entries=new Map();
+ for(const item of [...(Array.isArray(a)?a:[]),...(Array.isArray(b)?b:[])]){
+  if(!item||typeof item.id!=='string'||!item.id||item.id.length>120||typeof item.text!=='string'||!item.text.trim())continue;
+  const clean={id:item.id,text:item.text.slice(0,5000),createdAt:cleanStr(item.createdAt,80)};
+  if(!entries.has(clean.id))entries.set(clean.id,clean);
+ }
+ return [...entries.values()].sort((x,y)=>String(x.createdAt||'').localeCompare(String(y.createdAt||''))||x.id.localeCompare(y.id));
+}
 function mergeFindings(a,b){
  const byId=new Map();
  for(const n of [...(Array.isArray(a)?a:[]),...(Array.isArray(b)?b:[])]){
   if(!n||typeof n.id!=='string'||!n.id||n.id.length>120||typeof n.text!=='string')continue;
   const clean={id:n.id,text:n.deleted?'':n.text.slice(0,5000),createdAt:cleanStr(n.createdAt,80),updatedAt:cleanStr(n.updatedAt,80),...(n.deleted?{deleted:true}:{})};
   const prev=byId.get(clean.id);
-  if(!prev||String(clean.updatedAt)>String(prev.updatedAt)||(clean.updatedAt===prev.updatedAt&&clean.deleted&&!prev.deleted))byId.set(clean.id,clean);
+  const winner=!prev||String(clean.updatedAt)>String(prev.updatedAt)||(clean.updatedAt===prev.updatedAt&&clean.deleted&&!prev.deleted)?clean:prev;
+  const entries=mergeThreadEntries(prev?.threadEntries,n.threadEntries);
+  byId.set(clean.id,{...winner,...(winner.deleted?{threadEntries:[]} : entries.length?{threadEntries:entries}:{})});
  }
  return [...byId.values()];
 }
