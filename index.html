@@ -796,6 +796,9 @@ button.btn:is([data-action="redo"],[data-action="retryTask"],[data-action="redoC
 #findingModal .icon-btn{font-size:32px;width:48px;height:48px;flex-shrink:0}
 @media(max-width:720px){#findingModal .modal-card{padding:18px}#findingModal #findingText{font-size:22px;min-height:35dvh;padding:12px}#findingModal .page-actions .btn{font-size:18px;padding:10px 16px}}
 
+
+/* Give overlapping highlight colors more vertical room without changing text or marker positions. */
+.annotation-run.annotation-overlap{padding-block:.22em;border-radius:3px}
 </style>
   <title>Style First — Writing Mastery Lab</title>
 </head>
@@ -1180,9 +1183,13 @@ function annotationColors(e){
  return result;
 }
 function annotationBackground(cover,colors){
- const list=cover.map(n=>colors.get(n.id)||ANNOTATION_COLORS[0]);
+ // The most specific (shortest) annotation gets the broadest band; keep all other colors visible.
+ const ordered=[...cover].sort((a,b)=>(a.end-a.start)-(b.end-b.start));
+ const list=ordered.map(n=>colors.get(n.id)||ANNOTATION_COLORS[0]);
  if(list.length===1)return list[0];
- return 'linear-gradient(to bottom,'+list.map((color,i)=>color+' '+(100*i/list.length)+'% '+(100*(i+1)/list.length)+'%').join(',')+')';
+ const primary=list.length===2?65:55;
+ const boundary=i=>i===0?0:i===list.length?100:primary+(i-1)*(100-primary)/(list.length-1);
+ return 'linear-gradient(to bottom,'+list.map((color,i)=>color+' '+boundary(i)+'% '+boundary(i+1)+'%').join(',')+')';
 }
 function annotationData(e){
  const p=progress(e,'0');
@@ -1200,7 +1207,7 @@ function annotationPassage(e,notes){
  for(let i=0;i<bounds.length-1;i++){
   const start=bounds[i],end=bounds[i+1],cover=valid.filter(n=>n.start<=start&&n.end>=end);
   const text=esc(e.essay.slice(start,end));
-  html+=cover.length?'<mark class="annotation-run" data-annotation-ids="'+cover.map(n=>esc(n.id)).join(' ')+'" style="background:'+annotationBackground(cover,colors)+'">'+text+'</mark>':text;
+  html+=cover.length?'<mark class="annotation-run'+(cover.length>1?' annotation-overlap':'')+'" data-annotation-ids="'+cover.map(n=>esc(n.id)).join(' ')+'" style="background:'+annotationBackground(cover,colors)+'">'+text+'</mark>':text;
   for(const n of valid.filter(n=>n.end===end)){
    const index=notes.indexOf(n);
    html+='<button type="button" class="annotation-marker" data-annotation-marker data-action="annotationFocus" data-id="'+esc(n.id)+'" style="background:'+colors.get(n.id)+'" aria-label="Go to comment '+(index+1)+'">'+(index+1)+'</button>';
