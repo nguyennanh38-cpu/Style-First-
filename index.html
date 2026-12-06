@@ -781,7 +781,22 @@ button.btn:is([data-action="redo"],[data-action="retryTask"],[data-action="redoC
 .important-thread-input{flex:1;min-width:0;min-height:46px;max-height:180px;resize:vertical;border:1px solid #cbd5e1;border-radius:5px;padding:6px 8px;background:white;color:#17263a;font:inherit;font-size:16px;line-height:1.4}
 .important-thread-form .btn{font-size:13px;padding:6px 9px;white-space:nowrap;min-height:32px}
 .thread-side-count{font-size:12px;color:#617085;margin-top:4px}
-.finding-source-control{display:inline-flex;align-items:center;flex-wrap:wrap;gap:6px}.finding-source-control select{max-width:260px;padding:5px 6px;border:1px solid #cbd5e1;border-radius:5px;font:inherit;background:white;color:#17263a}.finding-source-state{font-size:12px;font-weight:650;color:#64748b}.thread-review-link{font-size:13px;padding:4px 8px}</style>
+.finding-source-control{display:inline-flex;align-items:center;flex-wrap:wrap;gap:6px}.finding-source-control select{max-width:260px;padding:5px 6px;border:1px solid #cbd5e1;border-radius:5px;font:inherit;background:white;color:#17263a}.finding-source-state{font-size:12px;font-weight:650;color:#64748b}.thread-review-link{font-size:13px;padding:4px 8px}
+/* Reading-first finding editor: independent of compact settings dialogs. */
+#findingModal{padding:clamp(12px,2vw,32px)}
+#findingModal .modal-card{box-sizing:border-box;width:min(1200px,100%);max-width:100%;max-height:calc(100dvh - 2 * clamp(12px,2vw,32px));padding:clamp(20px,2.6vw,40px);border-radius:14px}
+#findingModal .modal-header{gap:16px;margin-bottom:18px}
+#findingModal .modal-header h2{font-size:clamp(30px,3vw,48px);line-height:1.2}
+#findingModal .eyebrow{font-size:16px;letter-spacing:.1em}
+#findingModal .page-subtitle{font-size:clamp(20px,1.7vw,28px);line-height:1.45;margin:0 0 18px}
+#findingModal .field{font-size:clamp(20px,1.6vw,26px);line-height:1.4;gap:8px}
+#findingModal #findingText{box-sizing:border-box;width:100%;min-height:clamp(240px,44dvh,560px);font-family:inherit;font-size:clamp(24px,2.1vw,34px);font-weight:400;line-height:1.6;padding:16px 20px;border:1px solid #a9bad3;border-radius:8px;color:#17263a;background:#fff;resize:vertical}
+#findingModal .page-actions{display:flex;justify-content:flex-end;gap:12px;margin-top:18px}
+#findingModal .page-actions .btn{font-size:clamp(20px,1.6vw,26px);padding:12px 24px;min-height:48px}
+#findingModal .icon-btn{font-size:32px;width:48px;height:48px;flex-shrink:0}
+@media(max-width:720px){#findingModal .modal-card{padding:18px}#findingModal #findingText{font-size:22px;min-height:35dvh;padding:12px}#findingModal .page-actions .btn{font-size:18px;padding:10px 16px}}
+
+</style>
   <title>Style First — Writing Mastery Lab</title>
 </head>
 <body>
