@@ -1029,6 +1029,16 @@ body:has(#ideaLab.map-wide){overflow:hidden}
  #ideaLab .tool-group:first-child button span{font-size:13px!important}
  #ideaLab .group-strip strong{flex-basis:100%;text-align:center}
 }
+
+/* The drag rectangle stays crisp at any board zoom. */
+#ideaLab .map-canvas[data-tool=select]{cursor:default}
+#ideaLab .map-canvas.selecting{cursor:crosshair}
+#ideaLab .map-canvas.pan-ready{cursor:grab}
+#ideaLab .map-canvas.panning{cursor:grabbing}
+#ideaLab .selection-box{box-sizing:border-box;position:absolute;pointer-events:none;z-index:5;border:1.5px solid #83d8ff;background:#459ffe26;border-radius:4px}
+#ideaLab .selecting .branch-handle{visibility:hidden}
+#ideaLab .selecting .map-node{outline:none}
+#ideaLab .selecting .map-node.in-box{outline:calc(2.5px * var(--inverse)) solid #77d7ff;outline-offset:calc(4px * var(--inverse));filter:brightness(1.25)}
 </style>
   <title>Style First — Writing Mastery Lab</title>
 </head>
@@ -1436,7 +1446,7 @@ const ideaMap = (() => {
     <section class="map-board" aria-label="Idea flow">
      <div class="map-tools" role="group" aria-label="Board tools">
       <div class="tool-group">
-       ${btn('select','Select','Select and move')}${btn('group','Group','Group ideas (Shift-click or Cmd-click)')}${btn('idea','Idea','Place an idea')}${btn('link','Link','Connect two ideas')}${btn('pen','Pen','Freehand pen')}${btn('shape','Shape','Draw shapes and arrows')}${btn('erase','Erase','Erase ink or links')}
+       ${btn('select','Select','Drag over ideas to group them. Hold Space and drag to pan.')}${btn('group','Group','Drag over ideas or click them one at a time')}${btn('idea','Idea','Place an idea')}${btn('link','Link','Connect two ideas')}${btn('pen','Pen','Freehand pen')}${btn('shape','Shape','Draw shapes and arrows')}${btn('erase','Erase','Erase ink or links')}
       </div>
       <div class="tool-group history-tools">
        ${btn('undo','','Undo')}${btn('redo','','Redo')}
@@ -1511,7 +1521,7 @@ const ideaMap = (() => {
    action('group').setAttribute('aria-pressed',String(!!ui.group));
    action('select').setAttribute('aria-pressed',String(!ui.group&&ui.tool==='select'));
    if(groupStrip.hidden)return;
-   groupStrip.querySelector('strong').textContent=ui.targeting?'Choose a destination':n>1?n+' selected':n?'Select one more idea':'Select two or more ideas';
+   groupStrip.querySelector('strong').textContent=ui.targeting?'Choose a destination':n>1?n+' selected':n?'Select one more idea':'Click or drag to select ideas';
    action('together').hidden=action('target').hidden=n<2||ui.targeting;
    action('target').disabled=n===read().length;
    action('ungroup').textContent=ui.targeting?'Cancel':'Done';
@@ -2126,6 +2136,35 @@ const ideaMap = (() => {
    }
   }
   canvas.onpointerleave=clearGuides;
+  // Keep the selection box in screen pixels and test the cards in board coordinates.
+  function boxSelect(g,pixel){
+   if(!g.rect){
+    g.rect=document.createElement('div');
+    g.rect.className='selection-box';
+    g.rect.setAttribute('aria-hidden','true');
+    canvas.append(g.rect);
+    canvas.classList.add('selecting');
+   }
+   const x=Math.max(0,Math.min(canvas.clientWidth,pixel.x));
+   const y=Math.max(0,Math.min(canvas.clientHeight,pixel.y));
+   const l=Math.min(g.pixel.x,x),t=Math.min(g.pixel.y,y);
+   const w=Math.abs(g.pixel.x-x),h=Math.abs(g.pixel.y-y);
+   Object.assign(g.rect.style,{left:l+'px',top:t+'px',width:w+'px',height:h+'px'});
+   const a=coords(point(l,t)),z=coords(point(l+w,t+h));
+   const ids=new Set(g.keep);
+   for(const b of cards){
+    if(b.x+b.w/2>=a.x&&b.x-b.w/2<=z.x&&b.y+b.h/2>=a.y&&b.y-b.h/2<=z.y)ids.add(b.n.id);
+    b.el.classList.toggle('in-box',ids.has(b.n.id));
+   }
+   g.selection=[...ids];
+  }
+  function applyBox(ids){
+   finish();ui.tap=ui.lastTap=ui.picked=null;
+   ui.group=ids.length>1||ui.group?ids:null;
+   ui.active=ids.at(-1)||null;
+   canvas.classList.remove('selecting');
+   draw();
+  }
   function start(ev){
    clearGuides();
    if(gesture||ev.button>1)return;
@@ -2139,10 +2178,13 @@ const ideaMap = (() => {
    else if(kind==='erase')return erase(ev.target);
    else if(kind==='idea')return place(p,null);
    else if(kind==='select'&&node&&(ui.group||ev.shiftKey||ev.metaKey||ev.ctrlKey)&&!ui.move)kind='member';
+   else if(kind==='select'&&!node&&!handle&&(!inkId||ui.group)&&cards.length&&
+           !ui.pending&&!ui.targeting&&!ui.move&&!ui.edit&&(ev.pointerType!=='touch'||ui.group))kind='box';
    else if(kind==='select'&&ui.group&&!handle)kind='pan';
    else if(kind==='select')kind=handle?'branch':node?'card':inkId&&!ui.move?'ink':'pan';
    else if(kind==='link'&&!node){if(ui.from)return place(p,ui.from);return;}
    const g=gesture={kind,pixel,p,node,id:ev.pointerId,cam:{...ui.camera}};
+   if(kind==='box')g.keep=ev.shiftKey||ev.metaKey||ev.ctrlKey?sourceIds():[];
    if(kind==='pen'||kind==='shape'){
     g.mark={id:ID(),kind:kind==='pen'?'pen':ui.shape,color:ui.color,width:ui.width,points:[p]};
     g.path=ink(g.mark);
@@ -2171,6 +2213,7 @@ const ideaMap = (() => {
    }
    if(!g.moved&&segment(pixel,g.pixel)<4)return;
    g.moved=true;
+   if(g.kind==='box')return boxSelect(g,pixel);
    if(g.kind==='pan'){
     canvas.classList.add('panning');
     if(ui.fitting){ui.fitting=false;ui.zoom=Math.max(5,Math.round(scale*100));}
@@ -2190,6 +2233,7 @@ const ideaMap = (() => {
    canvas.classList.remove('panning');
    g.preview?.forEach(el=>el.remove());
    const p=pin(coords(local(ev)));
+   if(g.kind==='box'&&g.moved)return applyBox(g.selection);
    if(g.mark){
     if(g.kind==='shape'&&segment(p,g.p)*scale<4)return draw();
     const data=art();
@@ -2207,7 +2251,7 @@ const ideaMap = (() => {
     const marks=data.marks.map(m=>m.id===g.inkId?{...m,points:m.points.map(v=>pin(point(v.x+p.x-g.p.x,v.y+p.y-g.p.y)))}:m);
     return commit(read(),null,{...data,marks});
    }
-   if(g.kind==='pan'){
+   if(g.kind==='pan'||g.kind==='box'){
     if(!g.moved&&!ui.space&&ev.button===0){
      if(ui.pending||ui.targeting)return cancelPreview();
      if(ui.group)return;
@@ -2237,7 +2281,7 @@ const ideaMap = (() => {
   }
   function abort(){
    if(!gesture)return;
-   gesture=null;canvas.classList.remove('panning');draw();
+   gesture=null;canvas.classList.remove('panning','selecting');draw();
   }
   canvas.onpointerdown=start;canvas.onpointermove=dragTo;canvas.onpointerup=end;
   canvas.onpointercancel=canvas.onlostpointercapture=abort;
@@ -2245,10 +2289,10 @@ const ideaMap = (() => {
   lab.onkeydown=ev=>{
    if(ev.isComposing||panel.matches(':popover-open')||more.matches(':popover-open'))return;
    if(ev.key==='Escape'){
+    if(gesture)return abort();
     if(ui.pending||ui.targeting)return cancelPreview();
     if(ui.group)return endGroup();
     if(ui.picked)return tool('select');
-    if(gesture)return abort();
     if(ui.edit||ui.move||ui.pending||ui.tool!=='select')tool('select');
     else if(ui.wide)action('expand').click();
     return;
@@ -2259,11 +2303,14 @@ const ideaMap = (() => {
    }
    if(ev.metaKey||ev.ctrlKey||ev.altKey)return;
    if(ev.key==='+'&&ui.tool==='select'&&!ui.move&&current()){ev.preventDefault();addBranch();return;}
-   if(ev.code==='Space'&&ev.target===canvas){ev.preventDefault();ui.space=true;}
+   if(ev.code==='Space'&&(ev.target===canvas||canvas.matches(':hover'))){
+    ev.preventDefault();canvas.focus({preventScroll:true});ui.space=true;canvas.classList.add('pan-ready');
+   }
    if(['Delete','Backspace'].includes(ev.key)&&ev.target===canvas&&ui.tool==='select')action('delete').click();
   };
-  lab.onkeyup=ev=>{if(ev.code==='Space')ui.space=false;};
-  canvas.onblur=()=>{ui.space=false;};
+  function releaseSpace(){ui.space=false;canvas.classList.remove('pan-ready');}
+  lab.onkeyup=ev=>{if(ev.code==='Space')releaseSpace();};
+  canvas.onblur=releaseSpace;
   draw();paper.scrollTop=ui.scroll;
   observer=new ResizeObserver(()=>{layout();if(viewport!==innerWidth+'x'+innerHeight)positionPanel();});observer.observe(canvas);
  }
