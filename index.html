@@ -1004,6 +1004,31 @@ body:has(#ideaLab.map-wide){overflow:hidden}
 #ideaLab [data-tool=erase] .hit-ink,#ideaLab [data-tool=erase] .hit-link{pointer-events:stroke;cursor:pointer;stroke:transparent;filter:none}
 #ideaLab .board-ink .picked,#ideaLab [data-tool=select] [data-stroke]:has(+ .hit-ink:hover){filter:drop-shadow(0 0 3px #ebf6ff)}
 #ideaLab [data-tool=erase] [data-stroke]:has(+ .hit-ink:hover),#ideaLab [data-tool=erase] [data-line]:has(+ .hit-link:hover){stroke:#ff758c;filter:drop-shadow(0 0 3px #ff6185)}
+
+/* Shared branches and unsaved destinations */
+#ideaLab .group-strip{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:10px;padding:12px 8px;background:#131e2e;border-top:1px solid #354356}
+#ideaLab .group-strip strong,#ideaLab .group-strip button{font-size:calc(21px * var(--ruler))!important;font-weight:650}
+#ideaLab .group-strip button{color:#edf5ff;background:#243754;border:1px solid #49617e;border-radius:10px;min-height:52px;padding:6px 14px}
+#ideaLab .group-strip button span{font-size:inherit!important}
+#ideaLab .group-strip [data-map=together]{background:#245fc2;border-color:#558ce1}
+#ideaLab .group-strip button:hover:enabled{background:#3865a0}
+#ideaLab .group-strip strong{color:#acd4ff;margin-right:8px}
+#ideaLab .map-node.grouped{outline-color:#77d7ff;cursor:pointer}
+#ideaLab .branch-handle.shared{background:#8adfff}
+#ideaLab .placement.draft-card{position:absolute;white-space:pre-wrap;text-align:center;overflow-wrap:anywhere;padding:11px 10px;transform:none;width:208px;height:auto;min-height:62px;max-height:120px;overflow:hidden;border:2px dashed #94d5ff;background:#112b49ed;color:#c1e4ff;font-size:18px!important;z-index:3;outline:0;box-shadow:0 0 0 3px #132a47;pointer-events:none;border-radius:16px;font-weight:600;line-height:1.3}
+#ideaLab .map-tools .tool-group:first-child button{padding-inline:2px}
+@container (max-width:760px){
+ #ideaLab .map-tools{flex-wrap:wrap}
+ #ideaLab .tool-group:first-child{width:100%}
+ #ideaLab .tool-group:first-child button{height:56px}
+ #ideaLab .group-strip{gap:5px;padding:6px}
+ #ideaLab .group-strip strong,#ideaLab .group-strip button{font-size:17px!important;margin:0}
+ #ideaLab .group-strip button{padding:4px 8px;min-height:42px}
+}
+@container (max-width:460px){
+ #ideaLab .tool-group:first-child button span{font-size:13px!important}
+ #ideaLab .group-strip strong{flex-basis:100%;text-align:center}
+}
 </style>
   <title>Style First — Writing Mastery Lab</title>
 </head>
@@ -1386,6 +1411,7 @@ const ideaMap = (() => {
        source:true,scroll:0,draft:'',edit:false,move:false,quote:''};
   }
   const icons={
+   group:'M2 3h7v6H2zM15 3h7v6h-7zM5 9v3h14V9M12 12v4M8 16h8v6H8z',
    select:'M4 3l16 10-7 1-4 7z',
    idea:'M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM12 7v10M7 12h10',
    link:'M5 5h9q4 0 4 4v10m-4-4 4 4 4-4M6 5a2 2 0 1 1-4 0 2 2 0 1 1 4 0',
@@ -1410,7 +1436,7 @@ const ideaMap = (() => {
     <section class="map-board" aria-label="Idea flow">
      <div class="map-tools" role="group" aria-label="Board tools">
       <div class="tool-group">
-       ${btn('select','Select','Select and move')}${btn('idea','Idea','Place an idea')}${btn('link','Link','Connect two ideas')}${btn('pen','Pen','Freehand pen')}${btn('shape','Shape','Draw shapes and arrows')}${btn('erase','Erase','Erase ink or links')}
+       ${btn('select','Select','Select and move')}${btn('group','Group','Group ideas (Shift-click or Cmd-click)')}${btn('idea','Idea','Place an idea')}${btn('link','Link','Connect two ideas')}${btn('pen','Pen','Freehand pen')}${btn('shape','Shape','Draw shapes and arrows')}${btn('erase','Erase','Erase ink or links')}
       </div>
       <div class="tool-group history-tools">
        ${btn('undo','','Undo')}${btn('redo','','Redo')}
@@ -1438,6 +1464,10 @@ const ideaMap = (() => {
       <div class="zoom-footer"><button type="button" data-zoom-reset>Reset both</button><button type="button" popovertarget="mapZoomPanel" popovertargetaction="hide">Done</button></div>
      </div>
      <div class="map-canvas" tabindex="0" aria-label="Mind map canvas"></div>
+     <div class="group-strip" hidden>
+      <strong role="status"></strong>
+      ${btn('together','+ New idea','Add an idea from the group')}${btn('target','Link existing')}${btn('ungroup','Done')}
+     </div>
      <div class="ink-strip" hidden></div>
      <p class="map-help" role="status"></p>
      <form class="map-compose"><textarea rows="2" aria-label="Idea" required>${esc(ui.draft)}</textarea>
@@ -1453,7 +1483,39 @@ const ideaMap = (() => {
   const paper=q('.map-source'),canvas=q('.map-canvas'),field=q('textarea'),form=q('form');
   let scale=1,gesture=null;
   const layers=art;
-  const board=q('.map-board');
+  const groupStrip=q('.group-strip');
+  const sourceIds=()=>ui.group||[ui.active].filter(Boolean);
+  const sourceBoxes=()=>sourceIds().map(id=>boxes.get(id)).filter(Boolean);
+  function clearGroup(){
+   ui.group=null;ui.targeting=false;
+  }
+  function toggleMember(id){
+   if(!id||!relation(id))return;
+   const group=sourceIds();
+   finish();ui.tool='select';ui.picked=null;ui.tap=null;
+   ui.group=group.includes(id)?group.filter(x=>x!==id):[...group,id];
+   ui.active=ui.group.at(-1)||null;
+   draw();canvas.focus({preventScroll:true});
+  }
+  function startGroup(){
+   if(ui.group)return endGroup();
+   finish();ui.tool='select';ui.group=[];ui.active=null;ui.picked=null;
+   draw();canvas.focus({preventScroll:true});
+  }
+  function endGroup(){
+   finish();clearGroup();ui.active=null;draw();canvas.focus({preventScroll:true});
+  }
+  function groupBar(){
+   const n=ui.group?.length||0;
+   groupStrip.hidden=!ui.group||!!ui.pending;
+   action('group').setAttribute('aria-pressed',String(!!ui.group));
+   action('select').setAttribute('aria-pressed',String(!ui.group&&ui.tool==='select'));
+   if(groupStrip.hidden)return;
+   groupStrip.querySelector('strong').textContent=ui.targeting?'Choose a destination':n>1?n+' selected':n?'Select one more idea':'Select two or more ideas';
+   action('together').hidden=action('target').hidden=n<2||ui.targeting;
+   action('target').disabled=n===read().length;
+   action('ungroup').textContent=ui.targeting?'Cancel':'Done';
+  }
   const drawing=()=>['pen','shape','erase'].includes(ui.tool);
   const palette=q('.ink-strip'),more=q('#mapMore');
   const point=(x,y)=>({x,y});
@@ -1467,13 +1529,8 @@ const ideaMap = (() => {
   const color=i=>colors[i]||colors[0];
   const pin=p=>point(round(p.x),round(p.y));
   const relation=(id)=>read().find(n=>n.id===id);
-  function iconButton(key,title,svg){
-   return '<button type="button" data-map="'+key+'" title="'+title+'" aria-label="'+title+'">'+svg+'</button>';
-  }
-
   const current=()=>read().find(n=>n.id===ui.active);
   const siblings=()=>read().filter(n=>n.parent===current()?.parent);
-  const selectedButton=()=>q('.map-node[aria-pressed=true]');
   const help=text=>q('.map-help').textContent=text;
   const percent=q('.map-percent'),panel=q('#mapZoomPanel'),slider=q('#mapScale'),exact=q('#mapExact'),size=q('#mapControls');
   function syncZoom(){
@@ -1647,6 +1704,23 @@ const ideaMap = (() => {
   function locked(){
    return read().map(n=>({...n,...pin(boxes.get(n.id))}));
   }
+  // Give each incoming arrow its own landing point along the destination.
+  function incoming(a,b,peers){
+   const ordered=[...peers].sort((p,q)=>p.x-q.x||p.y-q.y);
+   const i=ordered.indexOf(a),n=ordered.length;
+   if(n<2||i<0)return edge(a,b);
+   const dx=b.x-a.x,dy=b.y-a.y;
+   const horizontal=Math.abs(dx)>(a.w+b.w)/2&&Math.abs(dy)<(a.h+b.h)/2+10;
+   const spread=(i/(n-1)-.5)*.62;
+   if(horizontal){
+    const sign=Math.sign(dx),x=a.x+sign*a.w/2,u=b.x-sign*(b.w/2+6),v=b.y+b.h*spread;
+    const mid=(x+u)/2;
+    return 'M'+x+' '+a.y+' C'+mid+' '+a.y+' '+mid+' '+v+' '+u+' '+v;
+   }
+   const sign=dy<0?-1:1,y=a.y+sign*a.h/2,v=b.y-sign*(b.h/2+6),u=b.x+b.w*spread;
+   const mid=(y+v)/2;
+   return 'M'+a.x+' '+y+' C'+a.x+' '+mid+' '+u+' '+mid+' '+u+' '+v;
+  }
   function edge(a,b,link){
    // Keep distant cross-links clear of the cards between their endpoints.
    if(link){
@@ -1670,14 +1744,19 @@ const ideaMap = (() => {
   function position(){
    for(const b of cards)b.el.style.transform='translate('+(b.x-b.w/2)+'px,'+(b.y-b.h/2)+'px)';
    for(const e of paths){
-    const d=edge(e.a,e.b,e.link);
+    const d=e.sources?incoming(e.a,e.b,e.sources):edge(e.a,e.b,e.link);
     e.line.setAttribute('d',d);
     e.hit?.setAttribute('d',d);
    }
    const box=activeBox(),handle=q('.branch-handle');
-   handle.hidden=!box||ui.tool!=='select'||ui.move||ui.edit||!!ui.pending;
+   handle.hidden=!box||ui.tool!=='select'||ui.move||ui.edit||!!ui.pending||ui.targeting||ui.group?.length<2;
+   handle.classList.toggle('shared',!!ui.group);
+   handle.setAttribute('aria-label',ui.group?'Add shared idea':'Add branch');
    if(!handle.hidden){
-    handle.style.left=box.x+'px';handle.style.top=(box.y+box.h/2)+'px';
+    const sources=sourceBoxes();
+    const x=sources.reduce((sum,b)=>sum+b.x,0)/sources.length;
+    const y=Math.max(...sources.map(b=>b.y+b.h/2));
+    handle.style.left=x+'px';handle.style.top=y+'px';
    }
   }
   function strokePath(mark){
@@ -1705,6 +1784,10 @@ const ideaMap = (() => {
   }
   function draw(focusId){
    const nodes=read(),data=art(),first=!ui.camera;
+   if(ui.group){
+    ui.group=ui.group.filter(relation);
+    ui.active=ui.group.at(-1)||null;
+   }
    if(ui.active&&!current())ui.active=nodes[0]?.id;
    if(!nodes.length&&!data.marks.length)ui.fitting=false;
    canvas.innerHTML='<div class="map-tree"><svg class="board-edges" aria-hidden="true"><defs><marker id="boardHead" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path fill="#a4bddb" d="M0 0L10 5 0 10 2 5Z"/></marker></defs></svg><svg class="board-ink" aria-hidden="true"></svg><button type="button" class="branch-handle" aria-label="Add branch" title="Click to branch or drag to place or connect">+</button></div>';
@@ -1716,16 +1799,25 @@ const ideaMap = (() => {
     const box={n,el};cards.push(box);boxes.set(n.id,box);
    }
    cardPositions();
-   function connect(a,b,link){
+   function connect(a,b,link,sources){
     if(!a||!b)return;
     const line=svg(q('.board-edges'),'path',{stroke:link?color(link.color):'#a4bddb','stroke-width':2,'marker-end':'url(#boardHead)'});
-    if(link){line.setAttribute('stroke-dasharray','6 4');line.dataset.line=link.id;}
+    if(link){
+     if(!link.shared)line.setAttribute('stroke-dasharray','6 4');
+     else{line.setAttribute('stroke','#a4bddb');line.classList.add('shared-edge');}
+     line.dataset.line=link.id;
+    }
     if(link)include(a.x,Math.min(a.y-a.h/2,b.y-b.h/2)-27);
     const hit=link?svg(q('.board-edges'),'path',{stroke:'transparent','stroke-width':20,'vector-effect':'non-scaling-stroke','data-line':link.id,class:'hit-link'}):null;
-    paths.push({a,b,line,link,hit});
+    paths.push({a,b,line,link,hit,sources});
    }
    for(const b of cards){include(b.x,b.y,b.w/2,b.h/2);connect(boxes.get(b.n.parent),b);}
-   for(const link of data.links)connect(boxes.get(link.from),boxes.get(link.to),link);
+   const grouped=new Map();
+   for(const link of data.links)if(link.shared&&boxes.has(link.from)){
+    if(!grouped.has(link.to))grouped.set(link.to,[]);
+    grouped.get(link.to).push(boxes.get(link.from));
+   }
+   for(const link of data.links)connect(boxes.get(link.from),boxes.get(link.to),link,link.shared?grouped.get(link.to):null);
    for(const mark of data.marks){
     const drawing=ink(mark);
     const hit=svg(q('.board-ink'),'path',{d:drawing.getAttribute('d'),stroke:'transparent','stroke-width':18,'vector-effect':'non-scaling-stroke','data-ink':mark.id,class:'hit-ink'});
@@ -1738,8 +1830,18 @@ const ideaMap = (() => {
     canvas.append(empty);
    }
    if(ui.pending){
-    const pin=document.createElement('div');pin.className='placement';
-    pin.style.left=ui.pending.x+'px';pin.style.top=ui.pending.y+'px';world().append(pin);
+    const preview=document.createElement('div');
+    preview.className='placement draft-card';
+    preview.textContent=ui.draft.trim()||'New idea';
+    world().append(preview);
+    const b={...ui.pending,w:preview.offsetWidth,h:preview.offsetHeight,el:preview};
+    preview.style.left=(b.x-b.w/2)+'px';preview.style.top=(b.y-b.h/2)+'px';
+    include(b.x,b.y,b.w/2,b.h/2);
+    const sources=sourceBoxes();
+    for(const a of sources){
+     const line=previewArrow();
+     paths.push({a,b,line,sources});
+    }
    }
    if(first&&activeBox())ui.camera=pin(activeBox());
    else if(first&&bounds)ui.camera=point((bounds.l+bounds.r)/2,(bounds.t+bounds.b)/2);
@@ -1747,6 +1849,7 @@ const ideaMap = (() => {
    controls();layout();if(focusId)reveal(focusId);
   }
   function controls(){
+   clearGuides();
    const active=current(),peers=siblings(),index=peers.indexOf(active);
    action('edit').disabled=!active;
    action('delete').disabled=!active&&!ui.picked;
@@ -1762,17 +1865,24 @@ const ideaMap = (() => {
    action('expand').textContent=ui.wide?'Restore':'Expand';
    q('.map-paper').hidden=!ui.source;
    lab.classList.toggle('map-wide',ui.wide);
-   for(const b of cards)b.el.setAttribute('aria-pressed',String(b.n.id===ui.active));
+   for(const b of cards){
+    const chosen=ui.group?ui.group.includes(b.n.id):b.n.id===ui.active;
+    b.el.setAttribute('aria-pressed',String(chosen));
+    b.el.classList.toggle('grouped',!!ui.group&&chosen);
+   }
+   if(ui.group)for(const key of ['edit','delete','move','left','right','arrange'])action(key).disabled=true;
    for(const tool of ['select','idea','link','pen','shape','erase'])action(tool).setAttribute('aria-pressed',String(ui.tool===tool));
    canvas.dataset.tool=ui.tool;
    canvas.classList.toggle('is-blank',!bounds);
    form.hidden=drawing()||ui.tool==='link'||ui.tool==='idea';
    palette.hidden=!form.hidden;
+   groupBar();
+   if(ui.group&&!ui.pending)form.hidden=true;
    field.placeholder=ui.edit?'Revise this idea…':ui.pending?'Type an idea…':!active?'New idea…':!active.parent?'Next main point…':'Supporting idea…';
-   form.querySelector('button').textContent=ui.edit?'Save changes':!active?(read().length?'Add idea':'Start map'):!active.parent?'Add branch':'Add detail';
+   form.querySelector('button').textContent=ui.group?'Add idea':ui.edit?'Save changes':!active?(read().length?'Add idea':'Start map'):!active.parent?'Add branch':'Add detail';
    form.querySelector('button').disabled=ui.move;
    help(ui.move?'Select the new parent idea.':'');
-   const hints={idea:'Click the board to place a new idea.',link:ui.from?'Choose the destination idea.':'Select two ideas to connect them.',erase:'Click a drawing or a dashed link to erase it.'};
+   const hints={idea:'Click the board to place a new idea.',link:ui.from?'Choose an idea or click a blank spot.':'Select an idea to start a link.',erase:'Click a drawing or an extra connection to erase it.'};
    if(!palette.hidden){
     const choices=ui.tool==='shape'?shapes.map(k=>'<button type="button" data-shape="'+k+'" aria-pressed="'+(ui.shape===k)+'" aria-label="'+k+'" title="'+k+'">'+({line:'╱',arrow:'↗',box:'□',oval:'○'})[k]+'</button>').join(''):'';
     const swatches=colors.map((c,i)=>'<button type="button" aria-label="'+['Blue','Gold','Green','Pink','Violet','White'][i]+'" data-color="'+i+'" style="--swatch:'+c+'" aria-pressed="'+(ui.color===i)+'"></button>').join('');
@@ -1784,15 +1894,15 @@ const ideaMap = (() => {
   function draft(value){ui.draft=field.value=value;richSchedule();}
   function finish(){
    if(ui.edit)draft(ui.beforeEdit||'');
-   ui.edit=ui.move=false;ui.pending=null;ui.from=null;
+   ui.edit=ui.move=ui.targeting=false;ui.pending=null;ui.from=null;
   }
   function tool(k){
-   finish();ui.tool=k;ui.picked=null;
-   if(k==='link'&&read().length<2){ui.tool='select';toast('Add two ideas first.');}
+   finish();clearGroup();ui.tool=k;ui.picked=null;
+   if(k==='link'&&!read().length){ui.tool='select';toast('Add an idea first.');}
    draw();canvas.focus({preventScroll:true});
   }
   function select(id){
-   finish();ui.tool='select';ui.active=id;ui.picked=null;
+   finish();clearGroup();ui.tool='select';ui.active=id;ui.picked=null;
    draw();field.focus({preventScroll:true});
   }
   const snapshot=()=>({nodes:read(),board:art(),active:ui.active});
@@ -1825,13 +1935,46 @@ const ideaMap = (() => {
    ui.tool='select';
    commit(locked(),to,{...data,links:[...data.links,{id:ID(),from,to,color:ui.color}]});
   }
+  function connectGroup(to){
+   if(!relation(to)||ui.group.includes(to)){toast('Choose an idea outside the group.');return;}
+   const data=art(),links=ui.group.filter(from=>relation(to).parent!==from&&!data.links.some(l=>l.from===from&&l.to===to))
+    .map(from=>({id:ID(),from,to,shared:true}));
+   if(!links.length){toast('These ideas are already connected.');return;}
+   commit(locked(),ui.active,{...data,links:[...data.links,...links]});
+  }
+  function groupSpot(){
+   const sources=sourceBoxes();
+   const x=sources.reduce((sum,b)=>sum+b.x,0)/sources.length;
+   const y=Math.max(...sources.map(b=>b.y+b.h/2))+122;
+   return freeSpot({x,y});
+  }
+  function addBranch(){
+   if(!current()||ui.group?.length<2)return;
+   if(ui.pending){field.focus();return;}
+   place(ui.group?groupSpot():vacant(ui.active),ui.active);
+  }
+  function cancelPreview(){
+   if(ui.pending)draft(ui.beforePlace||'');
+   finish();draw();canvas.focus({preventScroll:true});
+  }
   function place(p,parent){
-   finish();ui.tool='select';ui.active=parent;ui.pending=pin(p);draw();
+   finish();ui.tool='select';ui.active=parent;ui.picked=null;
+   if(!parent)clearGroup();
+   ui.beforePlace=field.value;ui.pending=pin(p);draw();
+   if(!ui.fitting){
+    const padX=Math.max(0,canvas.clientWidth/(2*scale)-118);
+    const padY=Math.max(0,canvas.clientHeight/(2*scale)-58);
+    ui.camera=point(Math.max(p.x-padX,Math.min(p.x+padX,ui.camera.x)),Math.max(p.y-padY,Math.min(p.y+padY,ui.camera.y)));
+    paint();
+   }
    field.focus({preventScroll:true});
   }
   function vacant(parent){
    const b=boxes.get(parent);
    const initial=b?point(b.x,b.y+b.h/2+100):{...ui.camera};
+   return freeSpot(initial);
+  }
+  function freeSpot(initial){
    for(let i=0;i<10000;i++){
     const x=initial.x+Math.ceil(i/2)*(i%2?1:-1)*242;
     if(cards.every(c=>Math.abs(c.x-x)>c.w/2+115||Math.abs(c.y-initial.y)>c.h/2+74))return pin(point(x,initial.y));
@@ -1847,13 +1990,24 @@ const ideaMap = (() => {
    else{
     const free=ui.pending||read().some(placed)||art().marks.length;
     const pos=free?ui.pending||vacant(active?.id):{};
-    const next={id,text,parent:active?.id||null,...pos};
+    const next={id,text,parent:ui.group?null:active?.id||null,...pos};
+    const data=art();
+    if(ui.group)data.links=[...data.links,...ui.group.map(from=>({id:ID(),from,to:id,shared:true}))];
     draft('');
-    commit([...(free?locked():read()),next],active?.id||id,art(),id);
+    commit([...(free?locked():read()),next],active?.id||id,data,id);
    }
-   field.focus({preventScroll:true});
+   (ui.group?canvas:field).focus({preventScroll:true});
   };
-  field.oninput=()=>{ui.draft=field.value;};
+  function refreshPreview(){
+   const el=q('.draft-card');
+   if(!el)return;
+   el.textContent=ui.draft.trim()||'New idea';
+   const h=el.offsetHeight;
+   el.style.top=(ui.pending.y-h/2)+'px';
+   for(const path of paths)if(path.b.el===el)path.b.h=h;
+   position();
+  }
+  field.oninput=()=>{ui.draft=field.value;refreshPreview();};
   field.onkeydown=ev=>{
    if(ev.key==='Enter'&&!ev.isComposing&&!ev.shiftKey&&!ev.metaKey&&!ev.altKey&&!ev.ctrlKey){
     ev.preventDefault();if(!ev.repeat)form.requestSubmit();
@@ -1872,21 +2026,37 @@ const ideaMap = (() => {
    if(control.dataset.color!==undefined){ui.color=+control.dataset.color;controls();return;}
    if(control.dataset.width){ui.width=+control.dataset.width;controls();return;}
    if(control.dataset.shape){ui.shape=control.dataset.shape;controls();return;}
-   if(control.dataset.node&&ev.detail===0){choose(control.dataset.node);return;}
-   if(control.classList.contains('branch-handle')&&ev.detail===0){select(ui.active);return;}
+   if(control.dataset.node&&ev.detail===0){
+    if(ev.shiftKey||ev.metaKey||ev.ctrlKey)toggleMember(control.dataset.node);else choose(control.dataset.node);
+    return;
+   }
+   if(control.classList.contains('branch-handle')&&ev.detail===0){addBranch();return;}
    const key=control.dataset.map;
    if(!key)return;
    const active=current();
+   if(key==='group')return startGroup();
+   if(key==='ungroup'){
+    if(ui.targeting){ui.targeting=false;controls();return;}
+    return endGroup();
+   }
+   if(key==='together')return addBranch();
+   if(key==='target'||(key==='link'&&ui.group?.length>1)){
+    finish();ui.targeting=true;draw();return;
+   }
    if(['pen','select','idea','shape','erase','link','done'].includes(key))return tool(key==='done'||key===ui.tool?'select':key);
    if(key==='quote'){
     capture();
     if(!ui.quote)return toast('Select a phrase in the essay first.');
     if(ui.tool!=='select')tool('select');
-    draft(field.value+(field.value?' ':'')+ui.quote);ui.quote='';getSelection()?.removeAllRanges();field.focus();return;
+    if(ui.group&&!ui.pending){
+     if(ui.group.length<2)return toast('Select two or more ideas first.');
+     addBranch();
+    }
+    draft(field.value+(field.value?' ':'')+ui.quote);refreshPreview();ui.quote='';getSelection()?.removeAllRanges();field.focus();return;
    }
    if(key==='edit')return edit(active?.id);
    if(key==='move'){tool('select');ui.move=true;controls();return;}
-   if(key==='cancel')return tool('select');
+   if(key==='cancel')return cancelPreview();
    if(key==='arrange'){
     ui.tool='select';commit(read().map(({x,y,...n})=>n),ui.active);
     if(!ui.fitting)fit();
@@ -1920,6 +2090,8 @@ const ideaMap = (() => {
    select(id);ui.edit=true;ui.beforeEdit=field.value;draft(current().text);controls();field.select();
   }
   function choose(id){
+   if(ui.targeting)return connectGroup(id);
+   if(ui.group)return toggleMember(id);
    if(ui.move)return move(ui.active,id);
    if(ui.tool==='link'){
     if(ui.from&&ui.from!==id)return link(ui.from,id);
@@ -1934,7 +2106,28 @@ const ideaMap = (() => {
    commit(read(),ui.active,{marks:data.marks.filter(m=>m.id!==stroke),links:data.links.filter(l=>l.id!==line)});
   }
   function segment(p,q){return Math.hypot(p.x-q.x,p.y-q.y);}
+  function previewArrow(){
+   return svg(q('.board-edges'),'path',{class:'draft-edge',stroke:'#98d6ff','stroke-width':2.5,'stroke-dasharray':'6 4','marker-end':'url(#boardHead)','pointer-events':'none'});
+  }
+  // After the first click in Link, follow the pointer until the other end is fixed.
+  let guides=[];
+  function clearGuides(){
+   for(const line of guides)line.remove();
+   guides=[];
+  }
+  function trackLink(ev){
+   if(!ui.from&&!ui.targeting)return;
+   const sources=sourceBoxes(),hit=boxes.get(ev.target.closest('[data-node]')?.dataset.node);
+   if(sources.includes(hit))return clearGuides();
+   const target=hit||{...coords(local(ev)),w:0,h:0};
+   for(const [i,a] of sources.entries()){
+    const line=guides[i]??=previewArrow();
+    line.setAttribute('d',ui.targeting?incoming(a,target,sources):edge(a,target,!!hit));
+   }
+  }
+  canvas.onpointerleave=clearGuides;
   function start(ev){
+   clearGuides();
    if(gesture||ev.button>1)return;
    ev.preventDefault();
    canvas.focus({preventScroll:true});
@@ -1945,8 +2138,10 @@ const ideaMap = (() => {
    if(ev.button===1||ui.space)kind='pan';
    else if(kind==='erase')return erase(ev.target);
    else if(kind==='idea')return place(p,null);
+   else if(kind==='select'&&node&&(ui.group||ev.shiftKey||ev.metaKey||ev.ctrlKey)&&!ui.move)kind='member';
+   else if(kind==='select'&&ui.group&&!handle)kind='pan';
    else if(kind==='select')kind=handle?'branch':node?'card':inkId&&!ui.move?'ink':'pan';
-   else if(kind==='link'&&!node)return;
+   else if(kind==='link'&&!node){if(ui.from)return place(p,ui.from);return;}
    const g=gesture={kind,pixel,p,node,id:ev.pointerId,cam:{...ui.camera}};
    if(kind==='pen'||kind==='shape'){
     g.mark={id:ID(),kind:kind==='pen'?'pen':ui.shape,color:ui.color,width:ui.width,points:[p]};
@@ -1960,12 +2155,13 @@ const ideaMap = (() => {
    if(kind==='card')g.start=pin(boxes.get(node));
    if(kind==='branch'||kind==='link'){
     g.node=handle?ui.active:node;
-    g.preview=svg(q('.board-edges'),'path',{stroke:color(ui.color),'stroke-width':2,'stroke-dasharray':'5 4','marker-end':'url(#boardHead)'});
+    g.sources=ui.group?sourceBoxes():[boxes.get(g.node)];
+    g.preview=g.sources.map(previewArrow);
    }
    canvas.setPointerCapture(ev.pointerId);
   }
   function dragTo(ev){
-   const g=gesture;if(!g||g.id!==ev.pointerId)return;
+   const g=gesture;if(!g)return trackLink(ev);if(g.id!==ev.pointerId)return;
    const pixel=local(ev),p=pin(coords(pixel));
    if(g.kind==='pen'||g.kind==='shape'){
     const samples=g.mark.points;
@@ -1984,20 +2180,25 @@ const ideaMap = (() => {
    }else if(g.kind==='card'&&!ui.move){
     const b=boxes.get(g.node);b.x=g.start.x+p.x-g.p.x;b.y=g.start.y+p.y-g.p.y;position();
    }else if(g.preview){
-    g.preview.setAttribute('d','M'+g.p.x+' '+g.p.y+' L'+p.x+' '+p.y);
+    const target={...p,w:0,h:0};
+    g.preview.forEach((line,i)=>line.setAttribute('d',edge(g.sources[i],target)));
    }
   }
   function end(ev){
    const g=gesture;if(!g||g.id!==ev.pointerId)return;
    dragTo(ev);gesture=null;
    canvas.classList.remove('panning');
-   g.preview?.remove();
+   g.preview?.forEach(el=>el.remove());
    const p=pin(coords(local(ev)));
    if(g.mark){
     if(g.kind==='shape'&&segment(p,g.p)*scale<4)return draw();
     const data=art();
     if(ui.fitting){ui.fitting=false;ui.zoom=Math.max(5,Math.round(scale*100));}
     return commit(locked(),ui.active,{...data,marks:[...data.marks,g.mark]});
+   }
+   if(g.kind==='member'){
+    if(!g.moved){if(ui.targeting)connectGroup(g.node);else toggleMember(g.node);}
+    return;
    }
    if(g.kind==='ink'){
     finish();ui.picked=g.inkId;
@@ -2008,7 +2209,9 @@ const ideaMap = (() => {
    }
    if(g.kind==='pan'){
     if(!g.moved&&!ui.space&&ev.button===0){
-     if(ui.pending||ui.move||ui.edit||ui.picked)return tool('select');
+     if(ui.pending||ui.targeting)return cancelPreview();
+     if(ui.group)return;
+     if(ui.move||ui.edit||ui.picked)return tool('select');
      if(ui.lastTap&&Date.now()-ui.lastTap.at<380&&segment(ui.lastTap.pos,g.pixel)<8){
       ui.lastTap=null;return place(p,null);
      }
@@ -2025,9 +2228,11 @@ const ideaMap = (() => {
    }
    if(g.moved){
     const hit=cards.find(b=>Math.abs(p.x-b.x)<=b.w/2&&Math.abs(p.y-b.y)<=b.h/2);
+    if(hit&&ui.group)return connectGroup(hit.n.id);
     if(hit&&hit.n.id!==g.node)return link(g.node,hit.n.id);
     if(!hit)return place(p,g.node);
    }
+   if(g.kind==='branch')return addBranch();
    choose(g.node);
   }
   function abort(){
@@ -2040,6 +2245,8 @@ const ideaMap = (() => {
   lab.onkeydown=ev=>{
    if(ev.isComposing||panel.matches(':popover-open')||more.matches(':popover-open'))return;
    if(ev.key==='Escape'){
+    if(ui.pending||ui.targeting)return cancelPreview();
+    if(ui.group)return endGroup();
     if(ui.picked)return tool('select');
     if(gesture)return abort();
     if(ui.edit||ui.move||ui.pending||ui.tool!=='select')tool('select');
@@ -2051,6 +2258,7 @@ const ideaMap = (() => {
     ev.preventDefault();history(ev.shiftKey?'redo':'undo');return;
    }
    if(ev.metaKey||ev.ctrlKey||ev.altKey)return;
+   if(ev.key==='+'&&ui.tool==='select'&&!ui.move&&current()){ev.preventDefault();addBranch();return;}
    if(ev.code==='Space'&&ev.target===canvas){ev.preventDefault();ui.space=true;}
    if(['Delete','Backspace'].includes(ev.key)&&ev.target===canvas&&ui.tool==='select')action('delete').click();
   };
