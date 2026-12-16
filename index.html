@@ -1039,6 +1039,29 @@ body:has(#ideaLab.map-wide){overflow:hidden}
 #ideaLab .selecting .branch-handle{visibility:hidden}
 #ideaLab .selecting .map-node{outline:none}
 #ideaLab .selecting .map-node.in-box{outline:calc(2.5px * var(--inverse)) solid #77d7ff;outline-offset:calc(4px * var(--inverse));filter:brightness(1.25)}
+
+/* Connection direction */
+#ideaLab .direction-bar,#ideaLab .edge-choices{display:flex;gap:6px;align-items:center;justify-content:center}
+#ideaLab .direction-bar{background:#101b2c;flex:none;border-top:1px solid #2b394e;padding:6px 8px}
+#ideaLab .direction-bar strong,#ideaLab #edgeEditor strong{font-size:calc(18px * var(--ruler))!important;color:#adc2dc;font-weight:600;margin-right:10px}
+#ideaLab button[data-direction]{display:inline-flex;align-items:center;justify-content:center;gap:7px;font-size:calc(18px * var(--ruler))!important;line-height:1.2;font-weight:600;border:1px solid #394c66;background:#1b2b40;color:#e3edfa;border-radius:9px;min-height:42px;padding:5px 14px;white-space:nowrap}
+#ideaLab button[data-direction] svg{width:24px;height:24px;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;fill:none;flex:none}
+#ideaLab button[data-direction]:hover{background:#2b4160}
+#ideaLab button[data-direction][aria-pressed=true]{color:#c1e9ff;border-color:#69bdf1;background:#214775}
+#ideaLab [data-tool=select] [data-edge]{pointer-events:stroke;cursor:pointer}
+#ideaLab [data-tool=select] .board-edges path:has(+ [data-edge]:hover),#ideaLab .board-edges path.editing-edge{stroke:#7ad8ff;filter:drop-shadow(0 0 3px #68baff)}
+#ideaLab #edgeEditor{background:#172439;border:1px solid #445671;box-shadow:0 16px 40px #02070f88;border-radius:14px;padding:12px;position:fixed;inset:auto;margin:0;width:min(450px,calc(100vw - 16px));overflow:auto}
+#ideaLab .edge-pair{display:flex;gap:10px;align-items:center;margin:4px 0 10px;color:white}
+#ideaLab .edge-pair span{flex:1;min-width:0;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;font-size:17px!important}
+#ideaLab .edge-pair b{font-size:24px!important;color:#8fdaff}
+#ideaLab .edge-choices button{flex:1;padding:5px 7px;font-size:16px!important}
+@container (max-width:560px){
+ #ideaLab .direction-bar strong{display:none}
+ #ideaLab .direction-bar,#ideaLab .edge-choices{padding:4px;gap:4px}
+ #ideaLab button[data-direction]{min-height:38px;padding:4px 6px;gap:4px;font-size:15px!important;flex:auto}
+ #ideaLab button[data-direction] svg{width:19px;height:19px}
+}
+@container (max-width:345px){#ideaLab button[data-direction]{font-size:13px!important;padding:3px;gap:2px}}
 </style>
   <title>Style First — Writing Mastery Lab</title>
 </head>
@@ -1417,9 +1440,16 @@ const ideaMap = (() => {
   if(!e)return renderDashboard();
   const stamp=signature();
   if(ui?.essay!==e.id||ui.signature!==stamp){
-   ui={essay:e.id,signature:stamp,tool:'select',color:1,width:3,shape:'arrow',active:read()[0]?.id,undo:[],redo:[],zoom:preference(zoomKey(e.id),5,500),fitting:false,wide:false,
+   ui={essay:e.id,signature:stamp,tool:'select',direction:'result',color:1,width:3,shape:'arrow',active:read()[0]?.id,undo:[],redo:[],zoom:preference(zoomKey(e.id),5,500),fitting:false,wide:false,
        source:true,scroll:0,draft:'',edit:false,move:false,quote:''};
   }
+  const choices=[
+   ['result','Result','The selected idea leads to the new idea','M3 12h18m-7-7 7 7-7 7'],
+   ['cause','Cause','The new idea leads to the selected idea','M21 12H3m7-7-7 7 7 7'],
+   ['both','Both ways','Each idea leads to the other','M2 12h20M8 6l-6 6 6 6M16 6l6 6-6 6']
+  ];
+  const directionButtons=choices.map(([value,label,tip,d])=>
+   '<button type="button" data-direction="'+value+'" title="'+tip+'"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+d+'"/></svg>'+label+'</button>').join('');
   const icons={
    group:'M2 3h7v6H2zM15 3h7v6h-7zM5 9v3h14V9M12 12v4M8 16h8v6H8z',
    select:'M4 3l16 10-7 1-4 7z',
@@ -1474,6 +1504,13 @@ const ideaMap = (() => {
       <div class="zoom-footer"><button type="button" data-zoom-reset>Reset both</button><button type="button" popovertarget="mapZoomPanel" popovertargetaction="hide">Done</button></div>
      </div>
      <div class="map-canvas" tabindex="0" aria-label="Mind map canvas"></div>
+     <div class="direction-bar" role="group" aria-label="Direction of new links" hidden>
+      <strong>New link</strong>${directionButtons}
+     </div>
+     <div id="edgeEditor" popover="auto" role="group" aria-label="Edit link direction">
+      <strong>Change direction</strong><div class="edge-pair"><span></span><b></b><span></span></div>
+      <div class="edge-choices">${directionButtons}</div>
+     </div>
      <div class="group-strip" hidden>
       <strong role="status"></strong>
       ${btn('together','+ New idea','Add an idea from the group')}${btn('target','Link existing')}${btn('ungroup','Done')}
@@ -1493,7 +1530,53 @@ const ideaMap = (() => {
   const paper=q('.map-source'),canvas=q('.map-canvas'),field=q('textarea'),form=q('form');
   let scale=1,gesture=null;
   const layers=art;
-  const groupStrip=q('.group-strip');
+  const groupStrip=q('.group-strip'),directionBar=q('.direction-bar'),editor=q('#edgeEditor');
+  let editingEdge=null;
+  // Arrow direction belongs to a connection, independent of tree layout and ownership.
+  const directionOf=e=>(e.link||e.b.n).direction||'result';
+  function markDirection(line,value){
+   if(value==='cause'||value==='both')line.setAttribute('marker-start','url(#boardTail)');
+   else line.removeAttribute('marker-start');
+   if(value==='cause')line.removeAttribute('marker-end');
+   else line.setAttribute('marker-end','url(#boardHead)');
+  }
+  function showDirection(root,value){
+   for(const button of root.querySelectorAll('[data-direction]')){
+    button.setAttribute('aria-pressed',String(button.dataset.direction===value));
+   }
+  }
+  function openEdge(e,event){
+   editingEdge=e;
+   const value=directionOf(e);
+   showDirection(editor,value);
+   const names=editor.querySelectorAll('.edge-pair span');
+   names[0].textContent=e.a.n.text;names[1].textContent=e.b.n.text;
+   editor.querySelector('.edge-pair b').textContent=value==='cause'?'←':value==='both'?'↔':'→';
+   const tips=['First idea leads to second','Second idea leads to first','Each idea leads to the other'];
+   editor.querySelectorAll('button').forEach((button,i)=>button.title=tips[i]);
+   editor.showPopover();
+   const x=Math.max(8,Math.min(innerWidth-editor.offsetWidth-8,event.clientX-editor.offsetWidth/2));
+   const y=event.clientY+editor.offsetHeight+20<innerHeight?event.clientY+12:event.clientY-editor.offsetHeight-12;
+   editor.style.left=x+'px';editor.style.top=Math.max(8,y)+'px';
+   e.line.classList.add('editing-edge');
+   editor.querySelector('[aria-pressed=true]').focus({preventScroll:true});
+  }
+  editor.addEventListener('beforetoggle',event=>{
+   if(event.newState==='closed'){
+    editingEdge?.line.classList.remove('editing-edge');
+    editingEdge=null;
+   }
+  });
+  function editDirection(value){
+   const e=editingEdge;
+   editor.hidePopover();
+   if(!e||directionOf(e)===value)return;
+   const board=art(),nodes=read();
+   const change=entry=>entry===(e.link||e.b.n)?{...entry,direction:value}:entry;
+   if(e.link)board.links=board.links.map(change);
+   commit(e.link?nodes:nodes.map(change),ui.active,board);
+   canvas.focus({preventScroll:true});
+  }
   const sourceIds=()=>ui.group||[ui.active].filter(Boolean);
   const sourceBoxes=()=>sourceIds().map(id=>boxes.get(id)).filter(Boolean);
   function clearGroup(){
@@ -1715,23 +1798,23 @@ const ideaMap = (() => {
    return read().map(n=>({...n,...pin(boxes.get(n.id))}));
   }
   // Give each incoming arrow its own landing point along the destination.
-  function incoming(a,b,peers){
+  function incoming(a,b,peers,port=0,gap=0){
    const ordered=[...peers].sort((p,q)=>p.x-q.x||p.y-q.y);
    const i=ordered.indexOf(a),n=ordered.length;
-   if(n<2||i<0)return edge(a,b);
+   if(n<2||i<0)return edge(a,b,null,port,gap);
    const dx=b.x-a.x,dy=b.y-a.y;
    const horizontal=Math.abs(dx)>(a.w+b.w)/2&&Math.abs(dy)<(a.h+b.h)/2+10;
    const spread=(i/(n-1)-.5)*.62;
    if(horizontal){
-    const sign=Math.sign(dx),x=a.x+sign*a.w/2,u=b.x-sign*(b.w/2+6),v=b.y+b.h*spread;
+    const sign=Math.sign(dx),x=a.x+sign*(a.w/2+gap),y=a.y+port*a.h,u=b.x-sign*(b.w/2+6),v=b.y+b.h*spread;
     const mid=(x+u)/2;
-    return 'M'+x+' '+a.y+' C'+mid+' '+a.y+' '+mid+' '+v+' '+u+' '+v;
+    return 'M'+x+' '+y+' C'+mid+' '+y+' '+mid+' '+v+' '+u+' '+v;
    }
-   const sign=dy<0?-1:1,y=a.y+sign*a.h/2,v=b.y-sign*(b.h/2+6),u=b.x+b.w*spread;
+   const sign=dy<0?-1:1,x=a.x+port*a.w,y=a.y+sign*(a.h/2+gap),v=b.y-sign*(b.h/2+6),u=b.x+b.w*spread;
    const mid=(y+v)/2;
-   return 'M'+a.x+' '+y+' C'+a.x+' '+mid+' '+u+' '+mid+' '+u+' '+v;
+   return 'M'+x+' '+y+' C'+x+' '+mid+' '+u+' '+mid+' '+u+' '+v;
   }
-  function edge(a,b,link){
+  function edge(a,b,link,port=0,gap=0){
    // Keep distant cross-links clear of the cards between their endpoints.
    if(link){
     const low=Math.min(a.x,b.x),high=Math.max(a.x,b.x);
@@ -1740,21 +1823,33 @@ const ideaMap = (() => {
     if(across.length){
      const y=Math.min(...[a,b,...across].map(c=>c.y-c.h/2))-27;
      const dir=Math.sign(b.x-a.x),r=Math.min(16,(high-low)/4);
-     return `M${a.x} ${a.y-a.h/2} V${y+r} Q${a.x} ${y} ${a.x+dir*r} ${y} H${b.x-dir*r} Q${b.x} ${y} ${b.x} ${y+r} V${b.y-b.h/2-6}`;
+     return `M${a.x+port*a.w} ${a.y-a.h/2-gap} V${y+r} Q${a.x+port*a.w} ${y} ${a.x+port*a.w+dir*r} ${y} H${b.x-dir*r} Q${b.x} ${y} ${b.x} ${y+r} V${b.y-b.h/2-6}`;
     }
    }
    const dx=b.x-a.x,dy=b.y-a.y;
-   const side=Math.abs(dx)>Math.abs(dy)*1.4&&Math.abs(dx)>(a.w+b.w)/2;
+   const side=Math.abs(dx)>(a.w+b.w)/2&&Math.abs(dy)<(a.h+b.h)/2+24;
    const sx=Math.sign(dx)||1,sy=Math.sign(dy)||1;
-   const x=a.x+(side?sx*a.w/2:0),y=a.y+(side?0:sy*a.h/2);
+   const x=a.x+(side?sx*(a.w/2+gap):port*a.w),y=a.y+(side?port*a.h:sy*(a.h/2+gap));
    const u=b.x-(side?sx*(b.w/2+5):0),v=b.y-(side?0:sy*(b.h/2+5));
    const mx=(x+u)/2,my=(y+v)/2;
    return side?'M'+x+' '+y+' C'+mx+' '+y+' '+mx+' '+v+' '+u+' '+v:'M'+x+' '+y+' C'+x+' '+my+' '+u+' '+my+' '+u+' '+v;
   }
   function position(){
    for(const b of cards)b.el.style.transform='translate('+(b.x-b.w/2)+'px,'+(b.y-b.h/2)+'px)';
+   // Separate arrowheads at a common source, including mixed forward and reverse links.
+   const outgoing=new Map();
    for(const e of paths){
-    const d=e.sources?incoming(e.a,e.b,e.sources):edge(e.a,e.b,e.link);
+    if(!outgoing.has(e.a))outgoing.set(e.a,[]);
+    outgoing.get(e.a).push(e);
+   }
+   for(const edges of outgoing.values()){
+    const spread=edges.length>1&&edges.some(e=>e.line.hasAttribute('marker-start'));
+    if(spread)edges.sort((e,f)=>e.b.x-f.b.x||e.b.y-f.b.y);
+    edges.forEach((e,i)=>e.port=spread?(i/(edges.length-1)-.5)*.5:0);
+   }
+   for(const e of paths){
+    const gap=e.line.hasAttribute('marker-start')?6:0;
+    const d=e.sources?incoming(e.a,e.b,e.sources,e.port,gap):edge(e.a,e.b,e.link,e.port,gap);
     e.line.setAttribute('d',d);
     e.hit?.setAttribute('d',d);
    }
@@ -1764,7 +1859,8 @@ const ideaMap = (() => {
    handle.setAttribute('aria-label',ui.group?'Add shared idea':'Add branch');
    if(!handle.hidden){
     const sources=sourceBoxes();
-    const x=sources.reduce((sum,b)=>sum+b.x,0)/sources.length;
+    const offset=!ui.group&&paths.some(e=>e.a===box&&e.line.hasAttribute('marker-start'))?box.w*.48:0;
+    const x=sources.reduce((sum,b)=>sum+b.x,0)/sources.length+offset;
     const y=Math.max(...sources.map(b=>b.y+b.h/2));
     handle.style.left=x+'px';handle.style.top=y+'px';
    }
@@ -1793,6 +1889,7 @@ const ideaMap = (() => {
    return svg(q('.board-ink'),'path',{d:strokePath(mark),stroke:color(mark.color),'stroke-width':mark.width,'data-stroke':mark.id});
   }
   function draw(focusId){
+   if(editor.matches(':popover-open'))editor.hidePopover();
    const nodes=read(),data=art(),first=!ui.camera;
    if(ui.group){
     ui.group=ui.group.filter(relation);
@@ -1800,7 +1897,7 @@ const ideaMap = (() => {
    }
    if(ui.active&&!current())ui.active=nodes[0]?.id;
    if(!nodes.length&&!data.marks.length)ui.fitting=false;
-   canvas.innerHTML='<div class="map-tree"><svg class="board-edges" aria-hidden="true"><defs><marker id="boardHead" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path fill="#a4bddb" d="M0 0L10 5 0 10 2 5Z"/></marker></defs></svg><svg class="board-ink" aria-hidden="true"></svg><button type="button" class="branch-handle" aria-label="Add branch" title="Click to branch or drag to place or connect">+</button></div>';
+   canvas.innerHTML='<div class="map-tree"><svg class="board-edges" aria-hidden="true"><defs><marker id="boardHead" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path fill="#a4bddb" d="M0 0L10 5 0 10 2 5Z"/></marker><marker id="boardTail" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse" overflow="visible"><path fill="#a4bddb" d="M0 0L10 5 0 10 2 5Z"/></marker></defs></svg><svg class="board-ink" aria-hidden="true"></svg><button type="button" class="branch-handle" aria-label="Add branch" title="Click to branch or drag to place or connect">+</button></div>';
    cards=[];paths=[];boxes=new Map();bounds=null;
    for(const n of nodes){
     const el=document.createElement('button');
@@ -1818,8 +1915,13 @@ const ideaMap = (() => {
      line.dataset.line=link.id;
     }
     if(link)include(a.x,Math.min(a.y-a.h/2,b.y-b.h/2)-27);
-    const hit=link?svg(q('.board-edges'),'path',{stroke:'transparent','stroke-width':20,'vector-effect':'non-scaling-stroke','data-line':link.id,class:'hit-link'}):null;
-    paths.push({a,b,line,link,hit,sources});
+    const hit=svg(q('.board-edges'),'path',{stroke:'transparent','stroke-width':18,'vector-effect':'non-scaling-stroke',class:link?'hit-link':'hit-branch'});
+    if(link)hit.dataset.line=link.id;
+    const e={a,b,line,link,hit,sources};
+    markDirection(line,directionOf(e));
+    hit.dataset.edge=paths.length;
+    svg(hit,'title',{}).textContent='Click to change direction';
+    paths.push(e);
    }
    for(const b of cards){include(b.x,b.y,b.w/2,b.h/2);connect(boxes.get(b.n.parent),b);}
    const grouped=new Map();
@@ -1887,9 +1989,15 @@ const ideaMap = (() => {
    form.hidden=drawing()||ui.tool==='link'||ui.tool==='idea';
    palette.hidden=!form.hidden;
    groupBar();
+   directionBar.hidden=ui.move||ui.edit||!(ui.tool==='link'||ui.tool==='select'&&(!!active||!!ui.group));
+   showDirection(directionBar,ui.direction);
    if(ui.group&&!ui.pending)form.hidden=true;
    field.placeholder=ui.edit?'Revise this idea…':ui.pending?'Type an idea…':!active?'New idea…':!active.parent?'Next main point…':'Supporting idea…';
    form.querySelector('button').textContent=ui.group?'Add idea':ui.edit?'Save changes':!active?(read().length?'Add idea':'Start map'):!active.parent?'Add branch':'Add detail';
+   if(!directionBar.hidden&&active&&!ui.edit&&ui.direction!=='result'){
+    form.querySelector('button').textContent=ui.direction==='cause'?'Add cause':'Add idea';
+    field.placeholder=ui.direction==='cause'?'What leads to this?':'Related idea…';
+   }
    form.querySelector('button').disabled=ui.move;
    help(ui.move?'Select the new parent idea.':'');
    const hints={idea:'Click the board to place a new idea.',link:ui.from?'Choose an idea or click a blank spot.':'Select an idea to start a link.',erase:'Click a drawing or an extra connection to erase it.'};
@@ -1938,18 +2046,22 @@ const ideaMap = (() => {
    if(subtree(id).has(parent))return help('Choose an idea outside this branch.');
    commit([...read().filter(n=>n!==item),{...item,parent}],id);
   }
+  function connected(from,to,data){
+   return relation(to).parent===from||relation(from).parent===to||
+    data.links.some(l=>l.from===from&&l.to===to||l.from===to&&l.to===from);
+  }
   function link(from,to){
    if(!relation(from)||!relation(to)||from===to)return;
    const data=art();
-   if(data.links.some(l=>l.from===from&&l.to===to)||relation(to).parent===from){toast('These ideas are already connected.');return;}
+   if(connected(from,to,data)){toast('In Select, click the existing line to change its direction.');return;}
    ui.tool='select';
-   commit(locked(),to,{...data,links:[...data.links,{id:ID(),from,to,color:ui.color}]});
+   commit(locked(),to,{...data,links:[...data.links,{id:ID(),from,to,direction:ui.direction,color:ui.color}]});
   }
   function connectGroup(to){
    if(!relation(to)||ui.group.includes(to)){toast('Choose an idea outside the group.');return;}
-   const data=art(),links=ui.group.filter(from=>relation(to).parent!==from&&!data.links.some(l=>l.from===from&&l.to===to))
-    .map(from=>({id:ID(),from,to,shared:true}));
-   if(!links.length){toast('These ideas are already connected.');return;}
+   const data=art(),links=ui.group.filter(from=>!connected(from,to,data))
+    .map(from=>({id:ID(),from,to,direction:ui.direction,shared:true}));
+   if(!links.length){toast('In Select, click an existing line to change its direction.');return;}
    commit(locked(),ui.active,{...data,links:[...data.links,...links]});
   }
   function groupSpot(){
@@ -2002,7 +2114,8 @@ const ideaMap = (() => {
     const pos=free?ui.pending||vacant(active?.id):{};
     const next={id,text,parent:ui.group?null:active?.id||null,...pos};
     const data=art();
-    if(ui.group)data.links=[...data.links,...ui.group.map(from=>({id:ID(),from,to:id,shared:true}))];
+    if(next.parent)next.direction=ui.direction;
+    if(ui.group)data.links=[...data.links,...ui.group.map(from=>({id:ID(),from,to:id,direction:ui.direction,shared:true}))];
     draft('');
     commit([...(free?locked():read()),next],active?.id||id,data,id);
    }
@@ -2032,6 +2145,14 @@ const ideaMap = (() => {
   lab.onclick=ev=>{
    const control=ev.target.closest('button');
    if(!control)return;
+   if(control.dataset.direction){
+    if(editor.contains(control))return editDirection(control.dataset.direction);
+    ui.direction=control.dataset.direction;
+    for(const e of paths)if(!e.hit)markDirection(e.line,ui.direction);
+    controls();
+    (form.hidden?canvas:field).focus({preventScroll:true});
+    return;
+   }
    if(control.closest('#mapMore'))more.hidePopover();
    if(control.dataset.color!==undefined){ui.color=+control.dataset.color;controls();return;}
    if(control.dataset.width){ui.width=+control.dataset.width;controls();return;}
@@ -2117,7 +2238,9 @@ const ideaMap = (() => {
   }
   function segment(p,q){return Math.hypot(p.x-q.x,p.y-q.y);}
   function previewArrow(){
-   return svg(q('.board-edges'),'path',{class:'draft-edge',stroke:'#98d6ff','stroke-width':2.5,'stroke-dasharray':'6 4','marker-end':'url(#boardHead)','pointer-events':'none'});
+   const line=svg(q('.board-edges'),'path',{class:'draft-edge',stroke:'#98d6ff','stroke-width':2.5,'stroke-dasharray':'6 4','pointer-events':'none'});
+   markDirection(line,ui.direction);
+   return line;
   }
   // After the first click in Link, follow the pointer until the other end is fixed.
   let guides=[];
@@ -2132,7 +2255,7 @@ const ideaMap = (() => {
    const target=hit||{...coords(local(ev)),w:0,h:0};
    for(const [i,a] of sources.entries()){
     const line=guides[i]??=previewArrow();
-    line.setAttribute('d',ui.targeting?incoming(a,target,sources):edge(a,target,!!hit));
+    line.setAttribute('d',ui.targeting?incoming(a,target,sources,0,ui.direction==='result'?0:6):edge(a,target,!!hit,0,ui.direction==='result'?0:6));
    }
   }
   canvas.onpointerleave=clearGuides;
@@ -2184,7 +2307,10 @@ const ideaMap = (() => {
    else if(kind==='select')kind=handle?'branch':node?'card':inkId&&!ui.move?'ink':'pan';
    else if(kind==='link'&&!node){if(ui.from)return place(p,ui.from);return;}
    const g=gesture={kind,pixel,p,node,id:ev.pointerId,cam:{...ui.camera}};
-   if(kind==='box')g.keep=ev.shiftKey||ev.metaKey||ev.ctrlKey?sourceIds():[];
+   if(kind==='box'){
+    g.keep=ev.shiftKey||ev.metaKey||ev.ctrlKey?sourceIds():[];
+    g.edge=paths[ev.target.dataset.edge];
+   }
    if(kind==='pen'||kind==='shape'){
     g.mark={id:ID(),kind:kind==='pen'?'pen':ui.shape,color:ui.color,width:ui.width,points:[p]};
     g.path=ink(g.mark);
@@ -2224,7 +2350,7 @@ const ideaMap = (() => {
     const b=boxes.get(g.node);b.x=g.start.x+p.x-g.p.x;b.y=g.start.y+p.y-g.p.y;position();
    }else if(g.preview){
     const target={...p,w:0,h:0};
-    g.preview.forEach((line,i)=>line.setAttribute('d',edge(g.sources[i],target)));
+    g.preview.forEach((line,i)=>line.setAttribute('d',edge(g.sources[i],target,null,0,ui.direction==='result'?0:6)));
    }
   }
   function end(ev){
@@ -2234,6 +2360,7 @@ const ideaMap = (() => {
    g.preview?.forEach(el=>el.remove());
    const p=pin(coords(local(ev)));
    if(g.kind==='box'&&g.moved)return applyBox(g.selection);
+   if(g.edge)return openEdge(g.edge,ev);
    if(g.mark){
     if(g.kind==='shape'&&segment(p,g.p)*scale<4)return draw();
     const data=art();
@@ -2287,7 +2414,7 @@ const ideaMap = (() => {
   canvas.onpointercancel=canvas.onlostpointercapture=abort;
   canvas.oncontextmenu=ev=>ev.preventDefault();
   lab.onkeydown=ev=>{
-   if(ev.isComposing||panel.matches(':popover-open')||more.matches(':popover-open'))return;
+   if(ev.isComposing||editor.matches(':popover-open')||panel.matches(':popover-open')||more.matches(':popover-open'))return;
    if(ev.key==='Escape'){
     if(gesture)return abort();
     if(ui.pending||ui.targeting)return cancelPreview();
