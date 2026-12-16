@@ -801,21 +801,21 @@ button.btn:is([data-action="redo"],[data-action="retryTask"],[data-action="redoC
 .annotation-run.annotation-overlap{padding-block:.22em;border-radius:3px}
 
 /* Essay mind map */
-#ideaLab{--content-text-size:36px;--content-heading-size:48px;display:flex;flex-direction:column;min-height:550px;height:calc(100dvh - 100px);line-height:1.38}
+#ideaLab{--content-text-size:calc(36px * var(--map-size,1));--content-heading-size:calc(48px * var(--map-size,1));display:flex;flex-direction:column;min-height:550px;height:calc(100dvh - 100px);line-height:1.38}
 #ideaLab .exercise-toolbar{margin:0 0 7px;flex:none}
 #ideaLab .exercise-identity{flex:1 1 260px}
 #ideaLab .exercise-essay-link{flex:1;min-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#ideaLab .exercise-number{font-size:30px!important}
+#ideaLab .exercise-number{font-size:calc(30px * var(--map-size,1))!important}
 #ideaLab .map-shell{display:flex;gap:8px;min-height:0;flex:1}
 #ideaLab .map-paper{width:37%;display:flex;flex-direction:column;min-width:0;background:white;border:1px solid #dce1eb;border-radius:12px}
 #ideaLab .map-source{padding:16px 18px;overflow:auto;flex:1;min-height:0;user-select:text}
-#ideaLab .map-source p{font-size:clamp(38px,2.9vw,52px)!important;line-height:1.38;white-space:pre-line;margin:0 0 1em;color:#19283e}
+#ideaLab .map-source p{font-size:calc(clamp(38px,2.9vw,52px) * var(--map-size,1))!important;line-height:1.38;white-space:pre-line;margin:0 0 1em;color:#19283e}
 #ideaLab .map-source .map-prompt{color:#254f91;font-weight:650;border-bottom:1px solid #dce1eb;padding-bottom:14px}
 #ideaLab .map-paper button{flex:none;background:#ecf3ff;color:#184896;padding:15px 6px;border:0;border-top:1px solid #dce1eb;border-radius:0 0 12px 12px;font-weight:650}
 #ideaLab .map-board{container-type:inline-size;background:#090e16;color:#f2f6fc;flex:1;min-width:0;display:flex;flex-direction:column;border-radius:12px;overflow:hidden}
 #ideaLab .map-tools,#ideaLab .map-compose{display:flex;gap:5px;align-items:center;flex-wrap:wrap;padding:9px 10px;background:#141e2d;flex:none}
 #ideaLab .map-tools{border-bottom:1px solid #273447}
-#ideaLab .map-tools button,#ideaLab .map-compose button{font-size:32px!important;line-height:1.3;font-weight:600;min-height:72px;min-width:72px;padding:10px 14px;color:#e8eef6;border:1px solid #374458;border-radius:12px;background:#1d2a3d}
+#ideaLab .map-tools button,#ideaLab .map-compose button{font-size:calc(32px * var(--map-size,1))!important;line-height:1.3;font-weight:600;min-height:max(44px,calc(72px * var(--map-size,1)));min-width:72px;padding:10px 14px;color:#e8eef6;border:1px solid #374458;border-radius:12px;background:#1d2a3d}
 #ideaLab .map-tools button:hover:enabled,#ideaLab .map-compose button:hover:enabled{background:#344963}
 #ideaLab .map-tools button:disabled{opacity:.45}
 #ideaLab .map-tools [data-map="delete"]{color:#ffb8b9}
@@ -832,24 +832,24 @@ button.btn:is([data-action="redo"],[data-action="retryTask"],[data-action="redoC
 #ideaLab .map-node[aria-pressed=true]{outline:2px solid white;outline-offset:4px}
 #ideaLab .map-node:hover,#ideaLab .map-node:focus-visible{filter:brightness(1.32);box-shadow:0 0 0 4px #ffffff52}
 #ideaLab .map-node.map-over{outline:4px dashed #ffd982;outline-offset:4px}
-#ideaLab .map-help{margin:0;color:#a7b7cc;text-align:center;padding:8px 12px;font-size:32px!important}
+#ideaLab .map-help{margin:0;color:#a7b7cc;text-align:center;padding:8px 12px;font-size:calc(32px * var(--map-size,1))!important}
 #ideaLab .map-compose{border-top:1px solid #29374b}
-#ideaLab .map-compose textarea{min-width:135px;flex:1 1 135px;font-size:40px!important;line-height:1.25;color:#16263c;background:#fff;border:0;padding:10px 12px;border-radius:8px;resize:vertical;max-height:min(25dvh,180px)}
+#ideaLab .map-compose textarea{min-width:135px;flex:1 1 135px;font-size:calc(40px * var(--map-size,1))!important;line-height:1.25;color:#16263c;background:#fff;border:0;padding:10px 12px;border-radius:8px;resize:vertical;max-height:min(25dvh,180px)}
 #ideaLab .map-compose button[type=submit]{background:#2763c8;color:white;padding:14px 20px;border:0}
-#ideaLab .button-keyhint{display:block;font-size:28px!important;color:#e0edff;line-height:1.35}
+#ideaLab .button-keyhint{display:block;font-size:calc(28px * var(--map-size,1))!important;color:#e0edff;line-height:1.35}
 #ideaLab .map-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100%;gap:12px;padding:12px;text-align:center}
-#ideaLab .map-empty b{font-size:44px!important;color:#ebf4ff}
+#ideaLab .map-empty b{font-size:calc(44px * var(--map-size,1))!important;color:#ebf4ff}
 #ideaLab .map-empty svg{width:min(440px,95%);height:auto;max-height:24dvh}
 #ideaLab.map-wide{position:fixed;inset:0;z-index:30;background:#f6f7f6;height:100dvh;min-height:0;padding:8px}
 body:has(#ideaLab.map-wide){overflow:hidden}
 #main:has(#ideaLab){padding-bottom:8px}
 
-#ideaLab .exercise-toolbar .btn{min-height:68px;border-radius:12px;padding:8px 16px}
+#ideaLab .exercise-toolbar .btn{min-height:max(44px,calc(68px * var(--map-size,1)));border-radius:12px;padding:8px 16px}
 #ideaLab .map-tools{gap:7px;justify-content:space-between}
 #ideaLab .map-tools button{display:grid;place-items:center;flex:0 0 auto}
 #ideaLab .map-tools svg{width:36px;height:36px}
 #ideaLab .map-compose{gap:10px}
-#ideaLab .map-compose button{min-height:100px}
+#ideaLab .map-compose button{min-height:calc(100px * var(--map-size,1))}
 #ideaLab .map-canvas{cursor:grab;scrollbar-width:auto}
 #ideaLab .map-canvas.panning{cursor:grabbing;user-select:none}
 #ideaLab .map-help:empty{display:none}
@@ -878,33 +878,33 @@ body:has(#ideaLab.map-wide){overflow:hidden}
 }
 @media(max-width:1460px){#ideaLab .exercise-essay-link{display:none}}
 @media(max-width:1190px){
- #ideaLab .exercise-toolbar .btn{font-size:29px!important;padding:6px 10px}
- #ideaLab .exercise-stage-title{font-size:38px!important}
+ #ideaLab .exercise-toolbar .btn{font-size:calc(29px * var(--map-size,1))!important;padding:6px 10px}
+ #ideaLab .exercise-stage-title{font-size:calc(38px * var(--map-size,1))!important}
  #ideaLab .exercise-number{display:none}
- #ideaLab .map-paper button{font-size:30px!important}
+ #ideaLab .map-paper button{font-size:calc(30px * var(--map-size,1))!important}
 }
 @container (min-width:960px){#ideaLab .map-node{width:318px}}
 @container (min-width:1250px){#ideaLab .map-node{width:389px}}
-@container (max-width:1000px){
+@container (max-width:1240px){
  #ideaLab .map-tools .map-symbol{display:block}
  #ideaLab .map-tools .map-label{display:none}
  #ideaLab .map-tools button{padding:6px}
 }
-@container (max-width:810px){
- #ideaLab .map-tools{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));padding:8px;gap:5px}
- #ideaLab .map-tools button{min-width:0;min-height:72px;font-size:30px!important;padding:0}
+@container (max-width:945px){
+ #ideaLab .map-tools{display:grid;grid-template-columns:repeat(8,minmax(0,1fr)) minmax(0,1.65fr) repeat(2,minmax(0,1fr));padding:8px;gap:5px}
+ #ideaLab .map-tools button{min-width:0;min-height:max(44px,calc(72px * var(--map-size,1)));font-size:calc(30px * var(--map-size,1))!important;padding:0}
  #ideaLab .map-compose button[type=submit]{padding:10px 12px}
 }
 @container (max-width:600px){
- #ideaLab .map-tools{grid-template-columns:repeat(5,minmax(0,1fr))}
+ #ideaLab .map-tools{grid-template-columns:repeat(13,minmax(0,1fr))}
  #ideaLab .map-tools button{min-height:56px}
  #ideaLab .map-tools svg{width:30px;height:30px}
- #ideaLab .map-help{font-size:24px!important;padding:4px}
+ #ideaLab .map-help{font-size:calc(24px * var(--map-size,1))!important;padding:4px}
  #ideaLab .map-compose{gap:5px;padding:6px}
- #ideaLab .map-compose textarea{font-size:30px!important;padding:8px;min-width:100px;flex-basis:100px}
- #ideaLab .map-compose button{min-height:72px;font-size:24px!important;padding:6px}
- #ideaLab .button-keyhint{font-size:19px!important}
- #ideaLab .map-empty b{font-size:32px!important}
+ #ideaLab .map-compose textarea{font-size:calc(30px * var(--map-size,1))!important;padding:8px;min-width:100px;flex-basis:100px}
+ #ideaLab .map-compose button{min-height:max(44px,calc(72px * var(--map-size,1)));font-size:calc(24px * var(--map-size,1))!important;padding:6px}
+ #ideaLab .button-keyhint{font-size:calc(19px * var(--map-size,1))!important}
+ #ideaLab .map-empty b{font-size:calc(32px * var(--map-size,1))!important}
  #ideaLab .map-node{width:clamp(130px,44cqw,240px);font-size:18px!important;padding:8px}
 }
 @media(max-width:1000px){
@@ -917,17 +917,17 @@ body:has(#ideaLab.map-wide){overflow:hidden}
  #ideaLab .map-board:has(.map-help:not(:empty)){min-height:490px}
  #ideaLab .exercise-identity{flex-basis:auto}
  #ideaLab .exercise-controls{margin:0}
- #ideaLab .exercise-toolbar .btn{font-size:24px!important;min-height:52px}
+ #ideaLab .exercise-toolbar .btn{font-size:calc(24px * var(--map-size,1))!important;min-height:52px}
 }
 @media(max-width:720px){
  #ideaLab{height:calc(100dvh - 83px);min-height:755px}
  .app-shell:has(#ideaLab) .brand-copy{display:none}
- #ideaLab .exercise-toolbar .btn{font-size:20px!important;padding:5px 7px}
- #ideaLab .exercise-stage-title{font-size:34px!important}
- #ideaLab .map-source p{font-size:30px!important}
- #ideaLab .map-paper button{font-size:24px!important}
+ #ideaLab .exercise-toolbar .btn{font-size:calc(20px * var(--map-size,1))!important;padding:5px 7px}
+ #ideaLab .exercise-stage-title{font-size:calc(34px * var(--map-size,1))!important}
+ #ideaLab .map-source p{font-size:calc(30px * var(--map-size,1))!important}
+ #ideaLab .map-paper button{font-size:calc(24px * var(--map-size,1))!important}
  #ideaLab .exercise-toolbar .exercise-controls{display:flex;justify-content:space-between;width:100%}
- #ideaLab .exercise-essay-link{display:block;font-size:23px!important}
+ #ideaLab .exercise-essay-link{display:block;font-size:calc(23px * var(--map-size,1))!important}
  #ideaLab .map-paper{height:25%}
 }
 @media(max-width:520px){
@@ -936,6 +936,36 @@ body:has(#ideaLab.map-wide){overflow:hidden}
  #ideaLab .map-board:has(.map-help:not(:empty)){min-height:565px}
  #ideaLab .map-compose:has([data-map=cancel]:not([hidden])) textarea{flex-basis:100%}
  #ideaLab .map-compose:has([data-map=cancel]:not([hidden])) button{flex:1;min-height:56px}
+}
+
+/* Keep the zoom panel legible independently of the activity's text size. */
+#ideaLab .map-tools .map-percent{min-width:112px;padding:0 6px;font-size:clamp(22px,calc(28px * var(--map-size,1)),30px)!important;font-variant-numeric:tabular-nums;color:#c4deff;border-color:#5879a9}
+#ideaLab .map-tools button[aria-pressed=true]{background:#244879;font-size:24px!important}
+#ideaLab .map-tools svg{width:max(24px,calc(36px * var(--map-size,1)));height:auto}
+#mapZoomPanel{position:fixed;inset:12px 12px auto auto;margin:0;width:min(390px,calc(100vw - 16px));max-height:calc(100dvh - 16px);padding:18px;background:#142034;color:#f4f8ff;border:1px solid #49617e;border-radius:16px;box-shadow:0 12px 44px #0007;overflow:auto}
+#mapZoomPanel *{font-size:20px!important;font-weight:600;line-height:1.3}
+#mapZoomPanel .zoom-row,#mapZoomPanel .zoom-footer,#mapZoomPanel .zoom-presets{display:flex;gap:6px;align-items:center;justify-content:space-between}
+#mapZoomPanel .zoom-number{display:flex;align-items:center;gap:4px}
+#mapZoomPanel input[type=number]{width:86px;border:1px solid #aac5ea;border-radius:8px;background:white;color:#13233c;padding:7px 4px;text-align:center}
+#mapZoomPanel input[type=range]{display:block;width:100%;height:40px;margin:5px 0;cursor:pointer;accent-color:#88bdff}
+#mapZoomPanel button{border:1px solid #486486;border-radius:8px;background:#243754;color:#f4f8ff;padding:8px 12px;min-height:44px}
+#mapZoomPanel button:hover{background:#36547b}
+#mapZoomPanel .zoom-presets{border-bottom:1px solid #425571;padding-bottom:14px;margin-bottom:14px}
+#mapZoomPanel .zoom-presets button{flex:1;padding:6px 1px;font-size:18px!important}
+#mapZoomPanel .zoom-footer button:last-child{background:#2566cc;padding-inline:24px}
+@container (max-width:945px){
+ #ideaLab .map-tools .map-percent{min-width:0;font-size:clamp(18px,3cqw,26px)!important;padding:0}
+ #ideaLab .map-tools button[aria-pressed=true]{font-size:clamp(16px,2.6cqw,22px)!important}
+}
+@container (max-width:600px){
+ #ideaLab .map-tools button{grid-column:span 2}
+ #ideaLab .map-tools button:nth-child(1),#ideaLab .map-tools button:nth-child(2),#ideaLab .map-tools button:nth-child(5){grid-column:span 3}
+ #ideaLab .map-tools .map-percent{grid-column:span 3;font-size:18px!important}
+ #ideaLab .map-tools svg{width:28px}
+}
+@container (max-width:360px){
+ #ideaLab .map-tools [data-map=fit]{font-size:19px!important}
+ #ideaLab .map-tools [data-map=fit][aria-pressed=true]{font-size:14px!important}
 }
 </style>
   <title>Style First — Writing Mastery Lab</title>
@@ -1276,6 +1306,19 @@ function renderArgumentStage(headerHtml,e){
 const ideaMap = (() => {
  const stage='0.5';
  let ui=null,observer=null;
+ // View preferences belong to this browser, separate from synced essay edits.
+ const zoomKey=id=>'style-first.map.zoom.'+id;
+ const sizeKey='style-first.map.interface';
+ function preference(key,min,max){
+  try{
+   const value=Number(localStorage.getItem(key));
+   if(Number.isInteger(value)&&value>=min&&value<=max)return value;
+  }catch{}
+  return 200;
+ }
+ function remember(key,value){
+  try{localStorage.setItem(key,String(value));}catch{}
+ }
  function read(){
   const session=selected()?.progress?.[stage]?.session;
   return Array.isArray(session?.ideas)?session.ideas:[];
@@ -1292,7 +1335,7 @@ const ideaMap = (() => {
   if(!e)return renderDashboard();
   const signature=JSON.stringify(read());
   if(ui?.essay!==e.id||ui.signature!==signature){
-   ui={essay:e.id,signature,active:read()[0]?.id,undo:[],redo:[],zoom:null,wide:false,
+   ui={essay:e.id,signature,active:read()[0]?.id,undo:[],redo:[],zoom:preference(zoomKey(e.id),5,500),fitting:false,wide:false,
        source:true,scroll:0,draft:'',edit:false,move:false,quote:''};
   }
   const symbols={
@@ -1315,7 +1358,20 @@ const ideaMap = (() => {
     <section class="map-board" aria-label="Idea flow">
      <div class="map-tools">
       ${btn('edit','Edit')}${btn('move','Move','Move branch')}${btn('left','←','Move earlier')}${btn('right','→','Move later')}${btn('delete','Delete')}
-      ${btn('undo','↶','Undo')}${btn('redo','↷','Redo')}${btn('out','−','Zoom out')}${btn('fit','Fit','Fit map')}${btn('in','+','Zoom in')}
+      ${btn('undo','↶','Undo')}${btn('redo','↷','Redo')}${btn('out','−','Zoom out')}
+      <button type="button" class="map-percent" popovertarget="mapZoomPanel" title="Zoom and interface size" aria-label="Zoom and interface size">200%</button>
+      ${btn('in','+','Zoom in')}${btn('fit','Fit','Fit map')}
+     </div>
+     <div id="mapZoomPanel" popover="auto" role="group" aria-label="Zoom settings">
+      <div class="zoom-row">
+       <label for="mapScale">Map zoom</label>
+       <div class="zoom-number"><input id="mapExact" type="number" inputmode="numeric" min="5" max="500" step="1" aria-label="Map zoom percentage">%</div>
+      </div>
+      <input id="mapScale" type="range" min="5" max="500" step="1">
+      <div class="zoom-presets"><button type="button" data-scale="50">50%</button><button type="button" data-scale="100">100%</button><button type="button" data-scale="150">150%</button><button type="button" data-scale="200">200%</button></div>
+      <div class="zoom-row"><label for="mapControls">Text and controls</label><output for="mapControls"></output></div>
+      <input id="mapControls" type="range" min="100" max="240" step="5">
+      <div class="zoom-footer"><button type="button" data-zoom-reset>Reset both</button><button type="button" popovertarget="mapZoomPanel" popovertargetaction="hide">Done</button></div>
      </div>
      <div class="map-canvas" tabindex="0" aria-label="Mind map canvas"></div>
      <p class="map-help" role="status"></p>
@@ -1335,12 +1391,104 @@ const ideaMap = (() => {
   const siblings=()=>read().filter(n=>n.parent===current()?.parent);
   const selectedButton=()=>q('.map-node[aria-pressed=true]');
   const help=text=>q('.map-help').textContent=text;
+  const percent=q('.map-percent'),panel=q('#mapZoomPanel'),slider=q('#mapScale'),exact=q('#mapExact'),size=q('#mapControls');
+  function syncZoom(){
+   const value=Math.round(scale*100);
+   percent.textContent=(value||'<1')+'%';
+   percent.setAttribute('aria-label','Zoom and interface size, '+percent.textContent);
+   slider.value=value;
+   if(document.activeElement!==exact)exact.value=value;
+   slider.setAttribute('aria-valuetext',percent.textContent);
+   action('in').disabled=scale>=5;
+   action('out').disabled=scale<=.05;
+   const fitButton=action('fit');
+   fitButton.disabled=!read().length;
+   fitButton.textContent=ui.fitting?'Back':'Fit';
+   fitButton.title=ui.fitting?'Return to '+ui.zoom+'%':'Fit map';
+   fitButton.setAttribute('aria-label',fitButton.title);
+   fitButton.setAttribute('aria-pressed',String(ui.fitting));
+  }
+  let viewport='';
+  function positionPanel(){
+   viewport=innerWidth+'x'+innerHeight;
+   if(!panel.matches(':popover-open'))return;
+   const r=percent.getBoundingClientRect();
+   const right=Math.max(8,Math.min(innerWidth-panel.offsetWidth-8,innerWidth-r.right-76));
+   panel.style.right=right+'px';
+   panel.style.top=Math.max(8,Math.min(r.bottom+6,innerHeight-panel.offsetHeight-8))+'px';
+  }
+  panel.addEventListener('toggle',positionPanel);
+  function resizeControls(value){
+   lab.style.setProperty('--map-size',value/200);
+   size.value=value;
+   q('#mapZoomPanel output').textContent=value+'%';
+   size.setAttribute('aria-valuetext',value+'%');
+   richSchedule();
+  }
+  resizeControls(preference(sizeKey,100,240));
+  size.oninput=()=>{resizeControls(+size.value);remember(sizeKey,size.value);};
+  function setZoom(value,pointer){
+   if(!Number.isFinite(value))return;
+   const tree=q('.map-tree'),c=canvas.getBoundingClientRect();
+   const old=tree?.getBoundingClientRect();
+   const x=pointer?.clientX??c.left+canvas.clientWidth/2;
+   const y=pointer?.clientY??c.top+Math.min(canvas.clientHeight,old?.height??0)/2;
+   const oldScale=scale;
+   ui.zoom=Math.min(500,Math.max(5,Math.round(value)));
+   ui.fitting=false;
+   remember(zoomKey(ui.essay),ui.zoom);
+   layout();
+   // Preserve the point under the cursor, or the visible center for toolbar zoom.
+   if(old){
+    const next=tree.getBoundingClientRect();
+    canvas.scrollLeft+=next.left+(x-old.left)*scale/oldScale-x;
+    canvas.scrollTop+=next.top+(y-old.top)*scale/oldScale-y;
+   }
+  }
+  slider.oninput=()=>setZoom(+slider.value);
+  exact.onfocus=()=>exact.select();
+  function applyExact(){
+   if(exact.value!=='')setZoom(exact.valueAsNumber);
+   exact.value=Math.round(scale*100);
+  }
+  exact.onchange=applyExact;
+  exact.onkeydown=ev=>{
+   if(ev.key==='Enter'){ev.preventDefault();applyExact();panel.hidePopover();percent.focus();}
+   if(ev.key==='Escape')exact.value=Math.round(scale*100);
+  };
+  panel.onclick=ev=>{
+   const target=ev.target.closest('button');
+   if(!target)return;
+   if(target.dataset.scale)setZoom(+target.dataset.scale);
+   if(target.hasAttribute('data-zoom-reset')){
+    resizeControls(200);remember(sizeKey,200);setZoom(200);
+   }
+  };
+  // Safari uses gesture events while Chromium sends control-wheel for a pinch.
+  let gestureStart=0;
+  canvas.addEventListener('gesturestart',ev=>{
+   if(!q('.map-tree'))return;
+   ev.preventDefault();gestureStart=scale*100;
+  },{passive:false});
+  canvas.addEventListener('gesturechange',ev=>{
+   if(!gestureStart)return;
+   ev.preventDefault();setZoom(gestureStart*ev.scale,ev);
+  },{passive:false});
+  canvas.addEventListener('gestureend',()=>{gestureStart=0;});
+  canvas.addEventListener('wheel',ev=>{
+   if((!ev.ctrlKey&&!ev.metaKey)||!ev.deltaY||!q('.map-tree'))return;
+   ev.preventDefault();
+   const delta=ev.deltaY*(ev.deltaMode===1?16:ev.deltaMode===2?canvas.clientHeight:1);
+   const step=Math.max(1,Math.round(scale*Math.min(25,Math.abs(delta)*.14)));
+   setZoom(scale*100-Math.sign(delta)*step,ev);
+  },{passive:false});
   function layout(){
    const tree=q('.map-tree');
-   if(!tree||!canvas.clientWidth)return;
+   if(!tree||!canvas.clientWidth){scale=ui.zoom/100;syncZoom();return;}
    const w=tree.offsetWidth,h=tree.offsetHeight;
    const fit=Math.min(2,(canvas.clientWidth-2)/w,(canvas.clientHeight-2)/h);
-   scale=ui.zoom==='fit'?fit:ui.zoom??2;
+   scale=ui.fitting?fit:ui.zoom/100;
+   syncZoom();
    const space=q('.map-space');
    space.style.width=Math.ceil(w*scale)+'px';
    space.style.height=Math.ceil(h*scale)+'px';
@@ -1369,11 +1517,6 @@ const ideaMap = (() => {
   }
   function controls(){
    const active=current(),peers=siblings(),index=peers.indexOf(active);
-   for(const id of ['in','out','fit'])action(id).disabled=!active;
-   const fitButton=action('fit');
-   fitButton.textContent=ui.zoom==='fit'?'2×':'Fit';
-   fitButton.title=ui.zoom==='fit'?'Return to 2×':'Fit map';
-   fitButton.setAttribute('aria-label',fitButton.title);
    action('edit').disabled=action('delete').disabled=!active;
    action('move').disabled=!active?.parent;
    action('left').disabled=index<1;
@@ -1395,7 +1538,7 @@ const ideaMap = (() => {
   function draw(){
    const nodes=read();
    if(!current())ui.active=nodes[0]?.id;
-   if(!nodes.length)ui.zoom=null;
+   if(!nodes.length)ui.fitting=false;
    const children=new Map();
    for(const node of nodes){
     if(!children.has(node.parent))children.set(node.parent,[]);
@@ -1492,8 +1635,8 @@ const ideaMap = (() => {
     ui[key==='undo'?'redo':'undo'].push({nodes:read(),active:ui.active});
     finish();ui.active=last.active;update(last.nodes);draw();return;
    }
-   if(key==='in'||key==='out')ui.zoom=Math.min(5,Math.max(.05,scale*(key==='in'?1.25:.8)));
-   if(key==='fit')ui.zoom=ui.zoom==='fit'?null:'fit';
+   if(key==='in'||key==='out')return setZoom(scale*100+(key==='in'?10:-10));
+   if(key==='fit'){ui.fitting=!ui.fitting;layout();reveal();return;}
    if(key==='expand'){ui.wide=!ui.wide;ui.source=!ui.wide;}
    if(key==='source')ui.source=!ui.source;
    controls();layout();reveal();richSchedule();
@@ -1531,11 +1674,11 @@ const ideaMap = (() => {
   };
   canvas.ondragend=()=>{drag=null;q('.map-over')?.classList.remove('map-over');};
   lab.onkeydown=ev=>{
-   if(ev.key!=='Escape')return;
+   if(ev.key!=='Escape'||panel.matches(':popover-open'))return;
    if(ui.edit||ui.move)action('cancel').click();else if(ui.wide)action('expand').click();
   };
   draw();paper.scrollTop=ui.scroll;
-  observer=new ResizeObserver(()=>{layout();reveal();});observer.observe(canvas);
+  observer=new ResizeObserver(()=>{layout();reveal();if(viewport!==innerWidth+'x'+innerHeight)positionPanel();});observer.observe(canvas);
  }
  return {view,mount};
 })();
