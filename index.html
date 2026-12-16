@@ -799,6 +799,88 @@ button.btn:is([data-action="redo"],[data-action="retryTask"],[data-action="redoC
 
 /* Give overlapping highlight colors more vertical room without changing text or marker positions. */
 .annotation-run.annotation-overlap{padding-block:.22em;border-radius:3px}
+
+/* Essay mind map */
+#ideaLab{--content-text-size:18px;--content-heading-size:24px;display:flex;flex-direction:column;min-height:525px;height:calc(100dvh - 100px);line-height:1.38}
+#ideaLab .exercise-toolbar{margin:0 0 7px;flex:none}
+#ideaLab .exercise-identity{flex:1 1 320px}
+#ideaLab .exercise-essay-link{flex:1;min-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#ideaLab .exercise-number{font-size:15px!important}
+#ideaLab .map-shell{display:flex;gap:8px;min-height:0;flex:1}
+#ideaLab .map-paper{width:34%;display:flex;flex-direction:column;min-width:0;background:white;border:1px solid #dce1eb;border-radius:12px}
+#ideaLab .map-source{padding:16px 18px;overflow:auto;flex:1;min-height:0;user-select:text}
+#ideaLab .map-source p{font-size:clamp(19px,1.45vw,26px)!important;line-height:1.55;white-space:pre-line;margin:0 0 1em;color:#19283e}
+#ideaLab .map-source .map-prompt{color:#254f91;font-weight:650;border-bottom:1px solid #dce1eb;padding-bottom:14px}
+#ideaLab .map-paper button{flex:none;background:#ecf3ff;color:#184896;padding:11px;border:0;border-top:1px solid #dce1eb;border-radius:0 0 12px 12px;font-weight:650}
+#ideaLab .map-board{background:#090e16;color:#f2f6fc;flex:1;min-width:0;display:flex;flex-direction:column;border-radius:12px;overflow:hidden}
+#ideaLab .map-tools,#ideaLab .map-compose{display:flex;gap:5px;align-items:center;flex-wrap:wrap;padding:9px 10px;background:#141e2d;flex:none}
+#ideaLab .map-tools{border-bottom:1px solid #273447}
+#ideaLab .map-tools button,#ideaLab .map-compose button{font-size:16px!important;line-height:1.3;font-weight:600;padding:7px 10px;color:#e8eef6;border:1px solid #374458;border-radius:7px;background:#1d2a3d}
+#ideaLab .map-tools button:hover:enabled,#ideaLab .map-compose button:hover:enabled{background:#344963}
+#ideaLab .map-tools button:disabled{opacity:.45}
+#ideaLab .map-tools [data-map="delete"]{color:#ffb8b9}
+#ideaLab .map-tools [data-map="undo"]{margin-left:auto}
+#ideaLab .map-canvas{min-height:135px;flex:1;overflow:auto;overscroll-behavior:contain;scrollbar-color:#44546b #0a101b}
+#ideaLab .map-space{position:relative;overflow:hidden;margin:auto}
+#ideaLab .map-tree{display:flex;align-items:flex-start;width:max-content;position:absolute;top:0;left:0;transform-origin:top left;padding:19px 12px}
+#ideaLab .map-tree svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#ideaLab .map-branch{display:flex;align-items:center;flex-direction:column}
+#ideaLab .map-children{display:flex;align-items:start;margin-top:42px}
+#ideaLab .map-node{position:relative;display:block;background:#082e51;border:2px solid #174165;color:#acd9ff;font-weight:630;font-size:21px!important;line-height:1.3;white-space:pre-wrap;overflow-wrap:anywhere;width:257px;padding:14px 13px;margin:0 12px;min-height:72px;border-radius:16px;cursor:pointer}
+#ideaLab .map-node *{font-size:inherit!important}
+#ideaLab .map-node[data-depth="0"]{background:#171d28;color:#f7f9ff;border-color:#518dff}
+#ideaLab .map-node[data-depth="1"]{background:#11221d;color:#e5fbf0;border-color:#32ad71}
+#ideaLab .map-node[aria-pressed=true]{outline:2px solid white;outline-offset:4px}
+#ideaLab .map-node:hover,#ideaLab .map-node:focus-visible{filter:brightness(1.32);box-shadow:0 0 0 4px #ffffff52}
+#ideaLab .map-node.map-over{outline:4px dashed #ffd982;outline-offset:4px}
+#ideaLab .map-help{margin:0;color:#a7b7cc;text-align:center;padding:8px 12px;font-size:16px!important}
+#ideaLab .map-compose{border-top:1px solid #29374b}
+#ideaLab .map-compose textarea{min-width:135px;flex:1 1 200px;font-size:20px!important;line-height:1.35;color:#16263c;background:#fff;border:0;padding:10px 12px;border-radius:8px;resize:vertical;max-height:25dvh}
+#ideaLab .map-compose button[type=submit]{background:#2763c8;color:white;padding:11px 14px;border:0}
+#ideaLab .button-keyhint{display:block;font-size:14px!important;color:#e0edff;line-height:1.35}
+#ideaLab .map-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100%;gap:12px;padding:20px}
+#ideaLab .map-empty b{font-size:22px!important;color:#ebf4ff}
+#ideaLab .map-empty svg{width:220px;height:111px}
+#ideaLab.map-wide{position:fixed;inset:0;z-index:30;background:#f6f7f6;height:100dvh;min-height:0;padding:8px}
+body:has(#ideaLab.map-wide){overflow:hidden}
+#main:has(#ideaLab){padding-bottom:8px}
+@media(max-width:1000px){
+ #ideaLab{--content-text-size:16px;--content-heading-size:21px}
+ #ideaLab .map-shell{flex-direction:column}
+ #ideaLab .map-paper{width:100%;height:28%;flex:none}
+ #ideaLab .map-paper button{padding:6px}
+ #ideaLab .map-source{padding:8px 12px}
+ #ideaLab .map-tools button{padding:6px 8px}
+ #ideaLab .map-board{min-height:330px}
+ #ideaLab .map-shell{overflow:auto}
+ #ideaLab .map-help{font-size:14px!important;padding:5px}
+ #ideaLab .exercise-identity{flex-basis:100%}
+ #ideaLab .exercise-controls{margin:0}
+}
+#ideaLab .map-board{container-type:inline-size}
+@container (min-width:960px){
+ #ideaLab .map-node{width:318px}
+}
+@container (min-width:1250px){
+ #ideaLab .map-node{width:389px}
+}
+@container (max-width:640px){
+ #ideaLab .map-tools{gap:4px;padding:6px}
+ #ideaLab .map-tools button{padding:6px 8px;font-size:15px!important}
+ #ideaLab .map-compose textarea{flex-basis:130px}
+ #ideaLab .map-compose button[type=submit]{padding:9px}
+}
+@container (max-width:440px){
+ #ideaLab .map-tools{display:grid;grid-template-columns:repeat(5,1fr)}
+ #ideaLab .map-tools [data-map="undo"]{margin-left:0}
+ #ideaLab .map-tools button{padding:6px 2px}
+}
+@media(max-width:600px){
+ #ideaLab .exercise-toolbar .exercise-controls{gap:4px}
+ #ideaLab .exercise-toolbar .btn{font-size:14px!important;min-height:34px;padding:5px 7px}
+ #ideaLab .map-paper{height:26%}
+ #ideaLab .map-board{min-height:365px}
+}
 </style>
   <title>Style First — Writing Mastery Lab</title>
 </head>
@@ -1099,7 +1181,7 @@ let renamingEssayId=null;
 let argumentView='whole',argumentParagraphIndex=0;
 function fresh(){return {version:1,deletedIds:[],essays:[{id:'demo-household',title:SAMPLE_TITLE,question:SAMPLE_QUESTION,essay:SAMPLE_ESSAY,plan:null,createdAt:new Date().toISOString(),progress:{},demo:true}],selectedId:'demo-household',accessCode:''};}
 function load(){try {const d=JSON.parse(localStorage.getItem(STORAGE));if(d?.version===1&&Array.isArray(d.essays)){d.deletedIds ||= [];return d;}}catch{}return fresh();}
-function save(){try{if(mode==='stage'&&db.essays?.length){const e=selected(),session=e?.progress?.[stageId]?.session;if(session)session.updatedAt=new Date().toISOString();}localStorage.setItem(STORAGE,JSON.stringify(db));window.styleSync?.changed?.();}catch{toast('Browser storage is unavailable or full. Export your progress as a backup.');}}
+function save(){try{if(mode==='stage'&&db.essays?.length){const e=selected(),session=e?.progress?.[stageId]?.session;if(session&&stageId!=='0.5')session.updatedAt=new Date().toISOString();}localStorage.setItem(STORAGE,JSON.stringify(db));window.styleSync?.changed?.();}catch{toast('Browser storage is unavailable or full. Export your progress as a backup.');}}
 function selected(){return db.essays.find(e=>e.id===db.selectedId)||db.essays[0];}
 function bundle(){const e=selected();return e?bundleFor(e):null;}
 function progress(e,id){e.progress ||= {};e.progress[id] ||= {session:{drafts:{},results:{},current:0},history:[]};let p=e.progress[id];p.session ||= {drafts:{},results:{},current:0};p.history ||= [];return p;}
@@ -1113,12 +1195,12 @@ function closeModal(id){if(id==='settingsModal')shortcutRecording=null;D(id).hid
 function apiPost(endpoint,data){return fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json','x-app-code':db.accessCode||''},body:JSON.stringify(data)}).then(async r=>{let d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'The AI request failed.');return d;});}
 function header(){D('topbarContext').textContent=mode==='dashboard'?'Learn the thinking. Remember the phrasing.':mode==='findings'?'Interesting findings':selected()?.title||'Essay training';D('connection').innerHTML=`<span class="live-dot" style="background:${ai.enabled?'#6bb58b':'#dea861'}"></span>${ai.enabled?'AI feedback on':'Offline-ready'}`;}
 function side(){const stageScroll=D('stageNav').scrollTop;const e=selected();D('librarySide').innerHTML=db.essays.map(x=>`<button class="library-entry ${e?.id===x.id?'active':''}" data-action="selectEssay" data-id="${esc(x.id)}">${icon('file')}<span>${esc(x.title)}</span><small class="tiny-progress">${completedCount(x)}/${STAGES.length}</small></button>`).join('');
- D('stageNav').innerHTML=`<button class="stage-entry ${mode==='stage'&&stageId==='0'?'active':''}" data-action="stage" data-id="0" ${!e?'disabled':''}><span class="stage-number">00</span><span class="stage-text"><strong>Highlight &amp; comment</strong></span></button>`+STAGES.map(s=>{return `<button class="stage-entry ${mode==='stage'&&stageId===s.id?'active':''}" data-action="stage" data-id="${s.id}" ${!e?'disabled':''}><span class="stage-number">${esc(s.number)}</span><span class="stage-text"><strong>${esc(s.title)}</strong></span>${completed(e||{},s.id)?icon('checkCircle','stage-status'):''}</button>`;}).join('');D('navHome').classList.toggle('active',mode==='dashboard');D('navReader').classList.toggle('active',mode==='reader');D('navReader').disabled=!e;D('stageNav').scrollTop=stageScroll;renderFindingSide();}
+ D('stageNav').innerHTML=`<button class="stage-entry ${mode==='stage'&&stageId==='0'?'active':''}" data-action="stage" data-id="0" ${!e?'disabled':''}><span class="stage-number">00</span><span class="stage-text"><strong>Highlight &amp; comment</strong></span></button><button class="stage-entry ${mode==='stage'&&stageId==='0.5'?'active':''}" data-action="stage" data-id="0.5" ${!e?'disabled':''}><span class="stage-number">00B</span><span class="stage-text"><strong>Mind map</strong></span></button>`+STAGES.map(s=>{return `<button class="stage-entry ${mode==='stage'&&stageId===s.id?'active':''}" data-action="stage" data-id="${s.id}" ${!e?'disabled':''}><span class="stage-number">${esc(s.number)}</span><span class="stage-text"><strong>${esc(s.title)}</strong></span>${completed(e||{},s.id)?icon('checkCircle','stage-status'):''}</button>`;}).join('');D('navHome').classList.toggle('active',mode==='dashboard');D('navReader').classList.toggle('active',mode==='reader');D('navReader').disabled=!e;D('stageNav').scrollTop=stageScroll;renderFindingSide();}
 function inspector(){const e=selected();const t=e?totals(e):{completed:0,attempts:0,words:0},percent=Math.round(100*t.completed/STAGES.length);D('inspectorContent').innerHTML=e?`<section class="side-progress" aria-label="Selected essay progress"><div class="side-progress-heading">YOUR PROGRESS</div><div class="side-progress-main"><strong>${percent}%</strong><span>${t.completed}/${STAGES.length} done</span></div><div class="progress-track" role="progressbar" aria-label="Exercises completed" aria-valuenow="${percent}" aria-valuemin="0" aria-valuemax="100"><span style="width:${percent}%"></span></div><div class="side-progress-meta"><span>${t.attempts} attempts</span><span>${t.words} words</span></div></section>`:'';}
-function render(){rememberImportantDraft();header();side();inspector();D('workspace').classList.toggle('reading-layout',mode==='reader'||mode==='stage'&&['1','2'].includes(stageId));const node=D('mainContent');node.className='main-content';if(mode==='dashboard')node.innerHTML=renderDashboard();else if(mode==='overview')node.innerHTML=renderOverview();else if(mode==='reader')node.innerHTML=renderReader();else if(mode==='findings')node.innerHTML=renderFindings();else node.innerHTML=renderStage();const scroller=D('readingSourceScroll');if(scroller)scroller.scrollTop=mode==='reader'?readerSourceTop:stageSourceTop;refreshButtonHotkeys();scheduleAnnotationPopup();richSchedule();}
+function render(){rememberImportantDraft();header();side();inspector();D('workspace').classList.toggle('reading-layout',mode==='reader'||mode==='stage'&&['1','2'].includes(stageId));const node=D('mainContent');node.className='main-content';if(mode==='dashboard')node.innerHTML=renderDashboard();else if(mode==='overview')node.innerHTML=renderOverview();else if(mode==='reader')node.innerHTML=renderReader();else if(mode==='findings')node.innerHTML=renderFindings();else node.innerHTML=renderStage();const scroller=D('readingSourceScroll');if(scroller)scroller.scrollTop=mode==='reader'?readerSourceTop:stageSourceTop;ideaMap.mount();refreshButtonHotkeys();scheduleAnnotationPopup();richSchedule();}
 function renderDashboard(){let es=db.essays;const total=es.reduce((n,e)=>n+Object.values(e.progress||{}).reduce((a,p)=>a+(p.history?.length||0),0),0);const done=es.reduce((n,e)=>n+completedCount(e),0);
  return `<div class="page-kicker">YOUR WORKSPACE <span class="dot"></span> PERSONAL LEARNING SYSTEM</div><section class="hero"><div class="hero-asterisk">✳</div><div class="hero-grid"><div class="eyebrow">ESSAY MASTERY, SYSTEMATIZED</div><h1>Study the writing. Own the style.</h1><p>Paste any model essay. Work through 13 progressive training stages. Get corrections after each exercise — then retry until the language becomes your own.</p><button class="btn" data-action="addEssay">${icon('plus')} Train a new essay</button></div></section><div class="metric-row"><div class="metric-box"><strong>${es.length.toString().padStart(2,'0')}</strong><small>ESSAYS IN LIBRARY</small></div><div class="metric-box"><strong>${done}</strong><small>EXERCISES FINISHED</small></div><div class="metric-box"><strong>${total}</strong><small>RECORDED ATTEMPTS</small></div></div><div class="section-heading"><h2>Your essay library</h2><span>${es.length} saved</span></div><div class="essay-grid">${es.map(e=>`<div class="essay-tile-wrap"><button type="button" class="essay-tile" data-action="selectEssay" data-id="${esc(e.id)}"><div class="essay-tile-header"><span class="essay-tile-type">IELTS WRITING TASK 2</span></div><h3>${esc(e.title)}</h3><p>${esc(e.question||'Self-study essay')}</p><div class="essay-tile-bottom"><span>${wordCount(e.essay)} words</span><span>${completedCount(e)} / ${STAGES.length} exercises</span></div><div class="progress-track" style="margin-top:10px"><span style="width:${Math.round(100*completedCount(e)/STAGES.length)}%"></span></div></button><button type="button" class="essay-rename-action" data-action="renameEssay" data-id="${esc(e.id)}" aria-label="Rename ${esc(e.title)}" title="Rename essay">${icon('edit')} Rename</button></div>`).join('')}<button class="essay-tile add-tile" data-action="addEssay"><div class="add-icon">${icon('plus')}</div><h3>Add a new essay</h3><p>Paste any writer’s essay to begin</p></button></div><div class="section-heading"><h2>How training works</h2><span>Gradual removal of support</span></div><div class="flow-grid"><div class="flow-card"><span class="num">01</span><div><h4>Understand</h4><p>Map the argument and collect useful lexical chunks.</p></div></div><div class="flow-card"><span class="num">02</span><div><h4>Reconstruct</h4><p>Write the author’s actual sentences with guided cues.</p></div></div><div class="flow-card"><span class="num">03</span><div><h4>Internalize</h4><p>Fill heavier gaps, then rebuild the whole essay.</p></div></div></div>`;}
-function renderOverview(){const e=selected();if(!e)return renderDashboard();const t=totals(e);return `<div class="page-kicker"><button class="sample-link" data-action="home">Dashboard</button><span class="dot"></span> ESSAY OVERVIEW</div><div class="essay-overview-header"><div><div class="eyebrow">YOUR MODEL ESSAY</div><h1 class="page-title">${esc(e.title)}</h1><p class="page-subtitle">${t.words} words · ${splitEssay(e.essay).paragraphs.length} paragraphs · ${e.plan?'AI-enhanced exercises':'Core recall training ready'}</p></div><div class="btn-group"><button class="btn btn-outline" data-action="renameEssay" data-id="${esc(e.id)}">${icon('edit')} Rename</button><button class="btn btn-outline" data-action="deleteEssay">${icon('trash')} Delete</button></div></div>${e.question?`<div class="essay-prompt">${esc(e.question)}</div>`:''}<div class="page-actions"><div class="btn-group"><button class="btn btn-dark" data-action="stage" data-id="${t.completed?(STAGES.find(s=>!completed(e,s.id))?.id||'1'):'0'}">${icon('arrow')} ${t.completed?'Continue training':'Start training'}</button><button class="btn btn-outline" data-action="reader">${icon('book')} Open original essay</button></div><span class="tag">${t.completed} / ${STAGES.length} exercises complete</span></div>${showSource?`<div class="study-block"><div class="eyebrow">ORIGINAL MODEL ESSAY</div><div class="essay-source" style="margin-top:13px">${esc(e.essay)}</div></div>`:''}${!e.plan?`<div class="notice">${ai.enabled?`AI is available. This essay was created in offline mode. <button class="sample-link" data-action="enhanceAI">Generate AI exercises now</button>`:'AI-generated analysis questions, true nominalization prompts, and Vietnamese translations become available once the server has an OpenAI API key. Exact-recall stages already work.'}</div>`:''}<div class="section-heading"><h2>Training roadmap</h2><span>${STAGES.length} exercises · 13 stages</span></div><div class="stage-progress-list"><button class="stage-tile" data-action="stage" data-id="0"><span class="stage-number">00</span><span class="stage-tile-info"><strong>Highlight &amp; comment</strong><small>Optional opening exercise · your own observations</small></span></button>${STAGES.map(s=>`<button class="stage-tile" data-action="stage" data-id="${s.id}"><span class="stage-number">${esc(s.number)}</span><span class="stage-tile-info"><strong>${esc(s.title)}</strong><small>${esc(s.short)}</small></span>${completed(e,s.id)?icon('checkCircle','done-icon'):icon('chevronRight')}</button>`).join('')}</div>`;}
+function renderOverview(){const e=selected();if(!e)return renderDashboard();const t=totals(e);return `<div class="page-kicker"><button class="sample-link" data-action="home">Dashboard</button><span class="dot"></span> ESSAY OVERVIEW</div><div class="essay-overview-header"><div><div class="eyebrow">YOUR MODEL ESSAY</div><h1 class="page-title">${esc(e.title)}</h1><p class="page-subtitle">${t.words} words · ${splitEssay(e.essay).paragraphs.length} paragraphs · ${e.plan?'AI-enhanced exercises':'Core recall training ready'}</p></div><div class="btn-group"><button class="btn btn-outline" data-action="renameEssay" data-id="${esc(e.id)}">${icon('edit')} Rename</button><button class="btn btn-outline" data-action="deleteEssay">${icon('trash')} Delete</button></div></div>${e.question?`<div class="essay-prompt">${esc(e.question)}</div>`:''}<div class="page-actions"><div class="btn-group"><button class="btn btn-dark" data-action="stage" data-id="${t.completed?(STAGES.find(s=>!completed(e,s.id))?.id||'1'):'0'}">${icon('arrow')} ${t.completed?'Continue training':'Start training'}</button><button class="btn btn-outline" data-action="reader">${icon('book')} Open original essay</button></div><span class="tag">${t.completed} / ${STAGES.length} exercises complete</span></div>${showSource?`<div class="study-block"><div class="eyebrow">ORIGINAL MODEL ESSAY</div><div class="essay-source" style="margin-top:13px">${esc(e.essay)}</div></div>`:''}${!e.plan?`<div class="notice">${ai.enabled?`AI is available. This essay was created in offline mode. <button class="sample-link" data-action="enhanceAI">Generate AI exercises now</button>`:'AI-generated analysis questions, true nominalization prompts, and Vietnamese translations become available once the server has an OpenAI API key. Exact-recall stages already work.'}</div>`:''}<div class="section-heading"><h2>Training roadmap</h2><span>${STAGES.length} exercises · 13 stages</span></div><div class="stage-progress-list"><button class="stage-tile" data-action="stage" data-id="0"><span class="stage-number">00</span><span class="stage-tile-info"><strong>Highlight &amp; comment</strong><small>Optional opening exercise · your own observations</small></span></button><button class="stage-tile" data-action="stage" data-id="0.5"><span class="stage-number">00B</span><span class="stage-tile-info"><strong>Mind map</strong><small>Connect the writer’s main points, supporting ideas and examples.</small></span></button>${STAGES.map(s=>`<button class="stage-tile" data-action="stage" data-id="${s.id}"><span class="stage-number">${esc(s.number)}</span><span class="stage-tile-info"><strong>${esc(s.title)}</strong><small>${esc(s.short)}</small></span>${completed(e,s.id)?icon('checkCircle','done-icon'):icon('chevronRight')}</button>`).join('')}</div>`;}
 function argumentWorkbookData(e){
  const p=progress(e,'1');
  p.argumentWorkbook ||= {drafts:{},updatedAt:null};
@@ -1134,7 +1216,248 @@ function renderArgumentStage(headerHtml,e){
   '<div class="reading-question-pane">'+window.ArgumentWorkbook.render(paragraphs,wb.drafts)+'</div></div>';
 }
 
-function renderStage(){if(stageId==='0')return renderAnnotationStage();const e=selected(),st=STAGES.find(x=>x.id===stageId)||STAGES[0];if(e&&stageId==='13')ensureRandomRecall(e);const b=bundle();if(!e||!b)return renderDashboard();const data=b.stages[stageId],p=progress(e,stageId),ses=p.session,n=data.tasks.length,at=Math.min(ses.current,n-1),done=completed(e,stageId);
+// An optional pre-reading activity. Numeric progress keys are retained by sync.mjs.
+const ideaMap = (() => {
+ const stage='0.5';
+ let ui=null,observer=null;
+ function read(){
+  const session=selected()?.progress?.[stage]?.session;
+  return Array.isArray(session?.ideas)?session.ideas:[];
+ }
+ function update(nodes){
+  const session=progress(selected(),stage).session;
+  session.ideas=nodes;
+  session.updatedAt=new Date().toISOString();
+  ui.signature=JSON.stringify(nodes);
+  save();
+ }
+ function view(){
+  const e=selected();
+  if(!e)return renderDashboard();
+  const signature=JSON.stringify(read());
+  if(ui?.essay!==e.id||ui.signature!==signature){
+   ui={essay:e.id,signature,active:read()[0]?.id,undo:[],redo:[],zoom:null,wide:false,
+       source:true,scroll:0,draft:'',edit:false,move:false,quote:''};
+  }
+  const btn=(key,label,title=label)=>'<button type="button" data-map="'+key+'" title="'+title+'" aria-label="'+title+'">'+label+'</button>';
+  return `<section id="ideaLab" class="${ui.wide?'map-wide':''}" aria-label="Essay mind map">
+   <header class="exercise-toolbar"><div class="exercise-identity"><span class="exercise-number">00B</span><h1 class="exercise-stage-title">Mind map</h1>
+    <button class="sample-link exercise-essay-link" data-action="overview" title="${esc(e.title)}">${esc(e.title)}</button></div>
+    <div class="exercise-controls"><button class="btn btn-outline" data-map="source">Hide essay</button><button class="btn btn-outline" data-map="expand">Expand</button>
+    <button class="btn btn-blue" data-action="stage" data-id="1">Argument anatomy →</button></div></header>
+   <div class="map-shell">
+    <section class="map-paper" aria-label="Model essay"><div class="map-source" tabindex="0">
+    ${e.question?'<p class="map-prompt">'+esc(e.question)+'</p>':''}
+    ${splitEssay(e.essay).paragraphs.map(p=>'<p>'+esc(p)+'</p>').join('')}</div>
+    <button type="button" data-map="quote">Use selected text ↓</button></section>
+    <section class="map-board" aria-label="Idea flow">
+     <div class="map-tools">
+      ${btn('edit','Edit')}${btn('move','Move','Move branch')}${btn('left','←','Move earlier')}${btn('right','→','Move later')}${btn('delete','Delete')}
+      ${btn('undo','↶','Undo')}${btn('redo','↷','Redo')}${btn('out','−','Zoom out')}${btn('fit','Fit','Fit map')}${btn('in','+','Zoom in')}
+     </div>
+     <div class="map-canvas" tabindex="0" aria-label="Mind map canvas"></div>
+     <p class="map-help" role="status"></p>
+     <form class="map-compose"><textarea rows="2" aria-label="Idea" required>${esc(ui.draft)}</textarea>
+      <button type="submit">Add idea</button>${btn('cancel','Cancel')}</form>
+    </section>
+   </div></section>`;
+ }
+ function mount(){
+  observer?.disconnect();
+  const lab=D('ideaLab');
+  if(mode!=='stage'||stageId!==stage||!lab){ui=null;return;}
+  const q=s=>lab.querySelector(s),action=id=>q('[data-map="'+id+'"]');
+  const paper=q('.map-source'),canvas=q('.map-canvas'),field=q('textarea'),form=q('form');
+  let scale=1,drag=null;
+  const current=()=>read().find(n=>n.id===ui.active);
+  const siblings=()=>read().filter(n=>n.parent===current()?.parent);
+  const selectedButton=()=>q('.map-node[aria-pressed=true]');
+  const help=text=>q('.map-help').textContent=text;
+  function layout(){
+   const tree=q('.map-tree');
+   if(!tree||!canvas.clientWidth)return;
+   const w=tree.offsetWidth,h=tree.offsetHeight;
+   const fit=Math.min(1.15,(canvas.clientWidth-2)/w,(canvas.clientHeight-2)/h);
+   scale=ui.zoom==='fit'?fit:ui.zoom??Math.max(.75,fit);
+   const space=q('.map-space');
+   space.style.width=Math.ceil(w*scale)+'px';
+   space.style.height=Math.ceil(h*scale)+'px';
+   tree.style.transform='scale('+scale+')';
+   const paths=[],rect=tree.getBoundingClientRect();
+   const pos=el=>{
+    const r=el.getBoundingClientRect();
+    return {x:((r.left+r.right)/2-rect.left)/scale,top:(r.top-rect.top)/scale,bottom:(r.bottom-rect.top)/scale};
+   };
+   for(const kids of tree.querySelectorAll('.map-children')){
+    const from=pos(kids.previousElementSibling);
+    for(const branch of kids.children){
+     const to=pos(branch.firstElementChild),mid=(from.bottom+to.top)/2;
+     const bend=Math.sign(to.x-from.x)*Math.min(9,Math.abs(to.x-from.x)/2);
+     const route=Math.abs(bend)<1?'':`V${mid-9} Q${from.x} ${mid} ${from.x+bend} ${mid} H${to.x-bend} Q${to.x} ${mid} ${to.x} ${mid+9}`;
+     paths.push(`M${from.x} ${from.bottom} ${route} V${to.top-9} m-5 -5 l5 5 5 -5`);
+    }
+   }
+   tree.querySelector('path').setAttribute('d',paths.join(' '));
+  }
+  function reveal(el=selectedButton()){
+   if(!el)return;
+   const box=el.getBoundingClientRect(),c=canvas.getBoundingClientRect();
+   if(box.left<c.left||box.right>c.right)canvas.scrollLeft+=(box.left+box.right-c.left-c.right)/2;
+   if(box.top<c.top||box.bottom>c.bottom)canvas.scrollTop+=(box.top+box.bottom-c.top-c.bottom)/2;
+  }
+  function controls(){
+   const active=current(),peers=siblings(),index=peers.indexOf(active);
+   for(const id of ['in','out','fit'])action(id).disabled=!active;
+   action('edit').disabled=action('delete').disabled=!active;
+   action('move').disabled=!active?.parent;
+   action('left').disabled=index<1;
+   action('right').disabled=index<0||index===peers.length-1;
+   action('undo').disabled=!ui.undo.length;
+   action('redo').disabled=!ui.redo.length;
+   action('cancel').hidden=!ui.edit&&!ui.move;
+   action('source').textContent=ui.source?'Hide essay':'Show essay';
+   action('expand').textContent=ui.wide?'Restore':'Expand';
+   q('.map-paper').hidden=!ui.source;
+   lab.classList.toggle('map-wide',ui.wide);
+   field.placeholder=ui.edit?'Revise this idea…':!active?'What is the writer’s position?':!active.parent?'What is the next main point?':'What follows from this idea?';
+   form.querySelector('button').textContent=ui.edit?'Save changes':!active?'Start map':!active.parent?'Add branch':'Add detail';
+   form.querySelector('button').disabled=ui.move;
+   help(ui.move?'Select the new parent idea.':ui.edit?'Edit the idea below. Its branches will stay connected.':!active?'Type your own summary or select text from the essay.':'Select a box to add to it. Drag a branch onto another idea to move it.');
+   refreshButtonHotkeys();
+  }
+  function draw(){
+   const nodes=read();
+   if(!current())ui.active=nodes[0]?.id;
+   if(!nodes.length)ui.zoom=null;
+   const children=new Map();
+   for(const node of nodes){
+    if(!children.has(node.parent))children.set(node.parent,[]);
+    children.get(node.parent).push(node);
+   }
+   const visited=new Set();
+   function branch(n,depth,index){
+    if(visited.has(n.id))return '';
+    visited.add(n.id);
+    const kids=children.get(n.id)||[],num=depth===1?(index<20?String.fromCodePoint(9312+index):index+1+'.')+' ':'';
+    return `<div class="map-branch"><button class="map-node" data-node="${esc(n.id)}" data-depth="${depth}" draggable="${depth>0}" aria-pressed="${n.id===ui.active}">${num}${richHTML(selected(),n.text)}</button>${kids.length?'<div class="map-children">'+kids.map((kid,i)=>branch(kid,depth+1,i)).join('')+'</div>':''}</div>`;
+   }
+   canvas.innerHTML=nodes.length?`<div class="map-space"><div class="map-tree"><svg aria-hidden="true"><path fill="none" stroke="#a3b1c5" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/></svg>${branch(nodes[0],0,0)}</div></div>`:
+   `<div class="map-empty"><svg viewBox="0 0 220 111" fill="none" stroke-width="2" aria-hidden="true"><path d="M110 34V53H49V74m61-21h61v21" stroke="#8195b0"/><rect x="65" y="1" width="90" height="33" rx="9" stroke="#518dff" fill="#171d28"/><g stroke="#32ad71" fill="#11221d"><rect x="4" y="74" width="90" height="33" rx="9"/><rect x="126" y="74" width="90" height="33" rx="9"/></g></svg><b>Start with the central idea</b></div>`;
+   controls();layout();reveal();
+  }
+  function draft(value){ui.draft=field.value=value;richSchedule();}
+  function finish(){if(ui.edit)draft(ui.beforeEdit||'');ui.edit=ui.move=false;}
+  function select(id){
+   finish();ui.active=id;
+   for(const b of canvas.querySelectorAll('[data-node]'))b.setAttribute('aria-pressed',String(b.dataset.node===id));
+   controls();field.focus({preventScroll:true});
+  }
+  function commit(nodes,active){
+   ui.undo.push({nodes:read(),active:ui.active});if(ui.undo.length>50)ui.undo.shift();
+   ui.redo=[];finish();ui.active=active;update(nodes);draw();
+  }
+  function subtree(id){
+   const ids=new Set([id]),nodes=read();
+   for(const key of ids)for(const n of nodes)if(n.parent===key)ids.add(n.id);
+   return ids;
+  }
+  function move(id,parent){
+   const item=read().find(n=>n.id===id);
+   if(!item?.parent||!read().some(n=>n.id===parent))return;
+   if(subtree(id).has(parent))return help('Choose an idea outside this branch.');
+   commit([...read().filter(n=>n!==item),{...item,parent}],id);
+  }
+  form.onsubmit=ev=>{
+   ev.preventDefault();
+   if(ui.move)return;
+   if(!field.value.trim()){field.focus();return;}
+   const text=field.value,active=current(),id=ID();
+   if(ui.edit&&active)commit(read().map(n=>n===active?{...n,text}:n),active.id);
+   else{
+    draft('');
+    commit([...read(),{id,text,parent:active?.id||null}],active?.id||id);
+    reveal(q('[data-node="'+id+'"]'));
+   }
+   field.focus({preventScroll:true});
+  };
+  field.oninput=()=>{ui.draft=field.value;};
+  field.onkeydown=ev=>{
+   if(ev.key==='Enter'&&!ev.isComposing&&!ev.shiftKey&&!ev.metaKey&&!ev.altKey&&!ev.ctrlKey){
+    ev.preventDefault();if(!ev.repeat)form.requestSubmit();
+   }
+  };
+  paper.onscroll=()=>{ui.scroll=paper.scrollTop;};
+  function capture(){
+   const sel=getSelection();
+   if(sel&&paper.contains(sel.anchorNode)&&paper.contains(sel.focusNode))ui.quote=sel.toString().trim();
+  }
+  paper.onpointerup=paper.onkeyup=capture;
+  lab.onclick=ev=>{
+   const node=ev.target.closest('[data-node]');
+   if(node)return ui.move?move(ui.active,node.dataset.node):select(node.dataset.node);
+   const key=ev.target.closest('[data-map]')?.dataset.map;
+   if(!key)return;
+   const active=current();
+   if(key==='quote'){
+    capture();
+    if(!ui.quote)return help('Select a phrase in the essay first.');
+    draft(field.value+(field.value?' ':'')+ui.quote);ui.quote='';getSelection()?.removeAllRanges();field.focus();return;
+   }
+   if(key==='edit'){
+    if(!ui.edit)ui.beforeEdit=field.value;
+    ui.edit=true;ui.move=false;draft(active.text);field.focus();field.select();
+   }
+   if(key==='move'){finish();ui.move=true;}
+   if(key==='cancel')finish();
+   if(key==='delete'){
+    const ids=subtree(active.id);
+    if(ids.size>1&&!confirm('Delete this branch and all '+(ids.size-1)+' ideas below it?'))return;
+    return commit(read().filter(n=>!ids.has(n.id)),active.parent);
+   }
+   if(key==='left'||key==='right'){
+    const nodes=[...read()],peers=siblings(),other=peers[peers.indexOf(active)+(key==='left'?-1:1)];
+    if(!other)return;
+    const a=nodes.indexOf(active),b=nodes.indexOf(other);
+    [nodes[a],nodes[b]]=[nodes[b],nodes[a]];return commit(nodes,active.id);
+   }
+   if(key==='undo'||key==='redo'){
+    const last=ui[key].pop();if(!last)return;
+    ui[key==='undo'?'redo':'undo'].push({nodes:read(),active:ui.active});
+    finish();ui.active=last.active;update(last.nodes);draw();return;
+   }
+   if(key==='in'||key==='out')ui.zoom=Math.min(2.5,Math.max(.05,scale*(key==='in'?1.25:.8)));
+   if(key==='fit')ui.zoom='fit';
+   if(key==='expand'){ui.wide=!ui.wide;ui.source=!ui.wide;ui.zoom=null;}
+   if(key==='source')ui.source=!ui.source;
+   controls();layout();reveal();richSchedule();
+  };
+  canvas.ondblclick=ev=>{if(ev.target.closest('[data-node]'))action('edit').click();};
+  canvas.ondragstart=ev=>{
+   drag=ev.target.closest('[data-node]')?.dataset.node;
+   if(drag){ev.dataTransfer.effectAllowed='move';ev.dataTransfer.setData('text/plain',drag);}
+  };
+  canvas.ondragover=ev=>{
+   const dest=ev.target.closest('[data-node]');
+   if(drag&&dest){ev.preventDefault();dest.classList.add('map-over');}
+  };
+  canvas.ondragleave=ev=>ev.target.closest('[data-node]')?.classList.remove('map-over');
+  canvas.ondrop=ev=>{
+   ev.preventDefault();
+   const dest=ev.target.closest('[data-node]');dest?.classList.remove('map-over');
+   if(drag&&dest)move(drag,dest.dataset.node);drag=null;
+  };
+  canvas.ondragend=()=>{drag=null;q('.map-over')?.classList.remove('map-over');};
+  lab.onkeydown=ev=>{
+   if(ev.key!=='Escape')return;
+   if(ui.edit||ui.move)action('cancel').click();else if(ui.wide)action('expand').click();
+  };
+  draw();paper.scrollTop=ui.scroll;
+  observer=new ResizeObserver(()=>{layout();reveal();});observer.observe(canvas);
+ }
+ return {view,mount};
+})();
+
+function renderStage(){if(stageId==='0.5')return ideaMap.view();if(stageId==='0')return renderAnnotationStage();const e=selected(),st=STAGES.find(x=>x.id===stageId)||STAGES[0];if(e&&stageId==='13')ensureRandomRecall(e);const b=bundle();if(!e||!b)return renderDashboard();const data=b.stages[stageId],p=progress(e,stageId),ses=p.session,n=data.tasks.length,at=Math.min(ses.current,n-1),done=completed(e,stageId);
  const tasks=Object.keys(ses.results).length,old=p.history.length,assist=((['2','3','8','11'].includes(st.id))&&!e.plan);
  const cloze=data.cloze;
  const clozeMeta=cloze?`<span class="tag">${cloze.totalWords} words</span><span class="tag blue">${cloze.masked} hidden (${Math.round(100*cloze.masked/cloze.totalWords)}%)</span><span class="tag">${ses.clozeResults?'Checked':'Not checked'}</span>`:'';
@@ -1404,7 +1727,7 @@ function submitImportantNote(ev){
 function renderAnnotationStage(){
  const e=selected();if(!e)return renderDashboard();
  const data=annotationData(e),notes=activeAnnotations(e),draft=data.draft,colors=annotationColors(e);
- return '<header class="exercise-toolbar"><div class="exercise-identity"><span class="exercise-number">00</span><h1 class="exercise-stage-title">Highlight &amp; comment</h1><button class="sample-link exercise-essay-link" data-action="overview">'+esc(e.title)+'</button></div><div class="exercise-controls"><button class="btn btn-blue" data-action="stage" data-id="1">Continue to Argument anatomy</button></div></header>'+
+ return '<header class="exercise-toolbar"><div class="exercise-identity"><span class="exercise-number">00</span><h1 class="exercise-stage-title">Highlight &amp; comment</h1><button class="sample-link exercise-essay-link" data-action="overview">'+esc(e.title)+'</button></div><div class="exercise-controls"><button class="btn btn-blue" data-action="stage" data-id="0.5">Continue to Mind map</button></div></header>'+
  renderImportantNotes(e)+
  '<div class="annotation-grid" id="annotationGrid"><div id="annotationPopup" class="annotation-popup" hidden role="region" aria-label="Comment on highlighted passage"></div><section class="annotation-source"><h2>Model essay</h2>'+(e.question?'<p class="task-context">'+esc(e.question)+'</p>':'')+'<div id="annotationPassage" class="annotation-passage" aria-label="Select a passage, then press Tab to write a comment" tabindex="0">'+annotationPassage(e,notes)+'</div></section>'+
  '<aside class="annotation-notebook"><h2>Comments · '+notes.length+'</h2><section class="annotation-composer"><p id="annotationSelectionHint">'+(draft.editingId?'Editing comment':draft.quote?'Selected passage · Tab to comment':'Select text in the essay, then press Tab.')+'</p><blockquote id="annotationSelectedQuote">'+esc(draft.quote||'')+'</blockquote><label for="annotationComment">Your comment</label><textarea id="annotationComment" maxlength="5000" rows="3" placeholder="What do you notice about this passage?">'+esc(draft.comment||'')+'</textarea><div class="btn-group"><button class="btn btn-blue" id="annotationSave" data-action="annotationSave" '+(!draft.quote||!draft.comment?.trim()?'disabled':'')+'>'+(draft.editingId?'Save changes':'Save comment')+'</button><button class="btn btn-outline" data-action="annotationCancel">Clear selection</button></div><p id="annotationSaveStatus" role="status">Drafts and comments are saved with this essay.</p></section><div id="annotationComments">'+
@@ -1838,7 +2161,7 @@ function runShortcut(id,target){
   return true;
  }
  if(mode!=='stage'||!selected())return false;
- if(id==='focusAnswer'){const field=main.querySelector('textarea#answerArea:not(:disabled),input.cloze-retry-input:not(:disabled),input.mistake-input:not(:disabled),input.cloze-input:not(:disabled),textarea[data-argument-field]');if(!field)return false;field.focus();return true;}
+ if(id==='focusAnswer'){const field=main.querySelector('#ideaLab textarea,textarea#answerArea:not(:disabled),input.cloze-retry-input:not(:disabled),input.mistake-input:not(:disabled),input.cloze-input:not(:disabled),textarea[data-argument-field]');if(!field)return false;field.focus();return true;}
  if(id==='check'){
   const panel=target?.closest?.('#clozeRetryPanel,#mistakeReviewPanel');
   if(panel)return shortcutClick(panel.id==='clozeRetryPanel'?'checkClozeRetry':'checkMistakeReview',panel);
@@ -1853,7 +2176,7 @@ function runShortcut(id,target){
  if(id==='retryMistakes')return ['redoClozeRetry','redoMistakeReview','retryTask'].some(a=>shortcutClick(a,main));
  if(id==='redo')return shortcutClick('redo',main);
  if(id==='prevTask')return shortcutClick(id,main);
- if(id==='nextStage'||id==='prevStage'){const i=STAGES.findIndex(s=>s.id===stageId),next=STAGES[i+(id==='nextStage'?1:-1)];if(!next)return false;setMode('stage',next.id);return true;}
+ if(id==='nextStage'||id==='prevStage'){const order=[{id:'0'},{id:'0.5'},...STAGES],i=order.findIndex(s=>s.id===stageId),next=order[i+(id==='nextStage'?1:-1)];if(!next)return false;setMode('stage',next.id);return true;}
  return false;
 }
 function shortcutKeydown(ev){
