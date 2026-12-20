@@ -1062,7 +1062,8 @@ body:has(#ideaLab.map-wide){overflow:hidden}
  #ideaLab button[data-direction] svg{width:19px;height:19px}
 }
 @container (max-width:345px){#ideaLab button[data-direction]{font-size:13px!important;padding:3px;gap:2px}}
-</style>
+
+#ideaLab .edge-endpoints{display:flex;gap:7px;flex-wrap:wrap;margin-top:9px;border-top:1px solid #43516a;padding-top:9px}#ideaLab .edge-endpoints button{font:inherit;color:#e8eef6;background:#26364e;border:1px solid #52617a;border-radius:7px;padding:8px 12px;cursor:pointer}#ideaLab .relation-tools{display:flex;gap:5px;flex-wrap:wrap}#ideaLab [data-map=newIdea]{background:#2257a5}#ideaLab .map-compose textarea:disabled{opacity:.55}</style>
   <title>Style First — Writing Mastery Lab</title>
 </head>
 <body>
@@ -1400,6 +1401,31 @@ function renderArgumentStage(headerHtml,e){
 // An optional pre-reading activity. Numeric progress keys are retained by sync.mjs.
 const ideaMap = (() => {
  const stage='0.5';
+ // Structural parents and arrow direction are independent. Never create cycles in the tree.
+ function branchIds(nodes,id){
+  const ids=new Set([id]);for(const key of ids)for(const n of nodes)if(n.parent===key)ids.add(n.id);return ids;
+ }
+ function reconnectNodes(nodes,links,edge,end,target){
+  const from=end==='from'?target:edge.from,to=end==='to'?target:edge.to;
+  if(!nodes.some(n=>n.id===from)||!nodes.some(n=>n.id===to)||from===to)return {error:'Choose a different idea.'};
+  if(from===edge.from&&to===edge.to)return {nodes,links,unchanged:true};
+  const a=nodes.find(n=>n.id===from),b=nodes.find(n=>n.id===to);
+  if(links.some(l=>l.id!==edge.linkId&&((l.from===from&&l.to===to)||(l.from===to&&l.to===from))))return {error:'Those ideas already have a connection.'};
+  if(edge.linkId){
+   if(a.parent===to||b.parent===from)return {error:'Those ideas already have a branch connection.'};
+   return {nodes,links:links.map(l=>l.id===edge.linkId?{...l,from,to}:l)};
+  }
+  const old=nodes.find(n=>n.id===edge.to);
+  if(!old||old.parent!==edge.from)return {error:'This branch no longer exists.'};
+  if(branchIds(nodes,to).has(from))return {error:'This would create a circular parent-child relationship.'};
+  if(end==='to'&&b.parent===from)return {error:'That idea is already a child of this parent.'};
+  return {nodes:nodes.map(n=>n.id===to?{...n,parent:from,direction:old.direction||'result'}:end==='to'&&n.id===edge.to?{...n,parent:null}:n),links};
+ }
+ function insertParent(nodes,childId,newNode){
+  const child=nodes.find(n=>n.id===childId);
+  if(!child)return nodes;
+  return [...nodes.map(n=>n.id===childId?{...n,parent:newNode.id,direction:'result'}:n),{...newNode,parent:child.parent||null,direction:child.direction||'result'}];
+ }
  let ui=null,observer=null;
  // View preferences belong to this browser, separate from synced essay edits.
  const zoomKey=id=>'style-first.map.zoom.'+id;
@@ -1476,9 +1502,9 @@ const ideaMap = (() => {
     <section class="map-board" aria-label="Idea flow">
      <div class="map-tools" role="group" aria-label="Board tools">
       <div class="tool-group">
-       ${btn('select','Select','Drag over ideas to group them. Hold Space and drag to pan.')}${btn('group','Group','Drag over ideas or click them one at a time')}${btn('idea','Idea','Place an idea')}${btn('link','Link','Connect two ideas')}${btn('pen','Pen','Freehand pen')}${btn('shape','Shape','Draw shapes and arrows')}${btn('erase','Erase','Erase ink or links')}
+       ${btn('select','Select','Drag over ideas to group them. Hold Space and drag to pan.')}${btn('group','Group','Drag over ideas or click them one at a time')}${btn('newIdea','New idea','Add an independent idea without a parent')}${btn('idea','Place idea','Click anywhere to place an independent idea')}${btn('link','Link','Connect two ideas')}${btn('pen','Pen','Freehand pen')}${btn('shape','Shape','Draw shapes and arrows')}${btn('erase','Erase','Erase ink or links')}
       </div>
-      <div class="tool-group history-tools">
+      <div class="tool-group relation-tools">${btn('addParent','Add parent','Insert a new parent above the selected idea')}${btn('move','Change parent','Choose a different parent for the selected idea')}${btn('changeChild','Change child','Replace a child connection of the selected idea')}</div><div class="tool-group history-tools">
        ${btn('undo','','Undo')}${btn('redo','','Redo')}
        <button type="button" popovertarget="mapMore" aria-label="More actions" title="Edit, arrange and delete">${symbol('more')}</button>
       </div>
@@ -1489,7 +1515,7 @@ const ideaMap = (() => {
       </div>
      </div>
      <div id="mapMore" popover="auto" aria-label="Idea actions">
-      ${btn('edit','Edit idea')}${btn('move','Change parent')}${btn('left','Move earlier')}${btn('right','Move later')}
+      ${btn('edit','Edit idea')}${btn('left','Move earlier')}${btn('right','Move later')}
       ${btn('arrange','Arrange as a tree')}${btn('delete','Delete branch')}
      </div>
      <div id="mapZoomPanel" popover="auto" role="group" aria-label="Zoom settings">
@@ -1508,8 +1534,8 @@ const ideaMap = (() => {
       <strong>New link</strong>${directionButtons}
      </div>
      <div id="edgeEditor" popover="auto" role="group" aria-label="Edit link direction">
-      <strong>Change direction</strong><div class="edge-pair"><span></span><b></b><span></span></div>
-      <div class="edge-choices">${directionButtons}</div>
+      <strong>Edit connection</strong><div class="edge-pair"><span></span><b></b><span></span></div>
+      <div class="edge-choices">${directionButtons}</div><div class="edge-endpoints"><button type="button" data-reconnect="from">Change parent / source</button><button type="button" data-reconnect="to">Change child / target</button></div>
      </div>
      <div class="group-strip" hidden>
       <strong role="status"></strong>
@@ -1553,7 +1579,7 @@ const ideaMap = (() => {
    names[0].textContent=e.a.n.text;names[1].textContent=e.b.n.text;
    editor.querySelector('.edge-pair b').textContent=value==='cause'?'←':value==='both'?'↔':'→';
    const tips=['First idea leads to second','Second idea leads to first','Each idea leads to the other'];
-   editor.querySelectorAll('button').forEach((button,i)=>button.title=tips[i]);
+   editor.querySelectorAll('[data-direction]').forEach((button,i)=>button.title=tips[i]);
    editor.showPopover();
    const x=Math.max(8,Math.min(innerWidth-editor.offsetWidth-8,event.clientX-editor.offsetWidth/2));
    const y=event.clientY+editor.offsetHeight+20<innerHeight?event.clientY+12:event.clientY-editor.offsetHeight-12;
@@ -1576,6 +1602,34 @@ const ideaMap = (() => {
    if(e.link)board.links=board.links.map(change);
    commit(e.link?nodes:nodes.map(change),ui.active,board);
    canvas.focus({preventScroll:true});
+  }
+  function beginReconnect(e,end){
+   const descriptor={from:e.a.n.id,to:e.b.n.id,linkId:e.link?.id};
+   editor.hidePopover();finish();clearGroup();ui.tool='select';ui.active=end==='from'?descriptor.to:descriptor.from;
+   ui.reconnect={edge:descriptor,end};draw();canvas.focus({preventScroll:true});
+  }
+  function applyReconnect(id){
+   const {edge,end}=ui.reconnect;
+   const nodes=locked(),data=art(),out=reconnectNodes(nodes,data.links,edge,end,id);
+   if(out.error){help(out.error+' Choose another idea or cancel.');return;}
+   if(out.unchanged){finish();draw();return;}
+   commit(out.nodes,end==='from'?edge.to:edge.from,{...data,links:out.links});
+  }
+  function addParent(){
+   const child=current(),b=activeBox();if(!child||!b)return;
+   const p=freeSpot(point(b.x,b.y-b.h/2-110));
+   finish();clearGroup();ui.tool='select';ui.active=child.id;ui.direction='result';ui.parentInsert=child.id;ui.beforePlace=field.value;ui.pending=p;draw();
+   if(!ui.fitting){ui.camera=point(p.x,p.y);paint();}
+   field.focus({preventScroll:true});
+  }
+  function startChangeChild(){
+   const active=current();if(!active)return;
+   const children=read().filter(n=>n.parent===active.id);
+   if(!children.length)return;
+   finish();clearGroup();ui.tool='select';
+   if(children.length===1)ui.reconnect={edge:{from:active.id,to:children[0].id},end:'to'};
+   else ui.chooseChild=active.id;
+   draw();canvas.focus({preventScroll:true});
   }
   const sourceIds=()=>ui.group||[ui.active].filter(Boolean);
   const sourceBoxes=()=>sourceIds().map(id=>boxes.get(id)).filter(Boolean);
@@ -1854,7 +1908,7 @@ const ideaMap = (() => {
     e.hit?.setAttribute('d',d);
    }
    const box=activeBox(),handle=q('.branch-handle');
-   handle.hidden=!box||ui.tool!=='select'||ui.move||ui.edit||!!ui.pending||ui.targeting||ui.group?.length<2;
+   handle.hidden=!box||ui.tool!=='select'||ui.move||ui.edit||!!ui.pending||ui.targeting||ui.reconnect||ui.chooseChild||ui.group?.length<2;
    handle.classList.toggle('shared',!!ui.group);
    handle.setAttribute('aria-label',ui.group?'Add shared idea':'Add branch');
    if(!handle.hidden){
@@ -1920,7 +1974,7 @@ const ideaMap = (() => {
     const e={a,b,line,link,hit,sources};
     markDirection(line,directionOf(e));
     hit.dataset.edge=paths.length;
-    svg(hit,'title',{}).textContent='Click to change direction';
+    svg(hit,'title',{}).textContent='Click to edit direction or reconnect either endpoint';
     paths.push(e);
    }
    for(const b of cards){include(b.x,b.y,b.w/2,b.h/2);connect(boxes.get(b.n.parent),b);}
@@ -1949,10 +2003,13 @@ const ideaMap = (() => {
     const b={...ui.pending,w:preview.offsetWidth,h:preview.offsetHeight,el:preview};
     preview.style.left=(b.x-b.w/2)+'px';preview.style.top=(b.y-b.h/2)+'px';
     include(b.x,b.y,b.w/2,b.h/2);
-    const sources=sourceBoxes();
-    for(const a of sources){
-     const line=previewArrow();
-     paths.push({a,b,line,sources});
+    if(ui.parentInsert){
+     const child=boxes.get(ui.parentInsert),parent=boxes.get(child?.n.parent);
+     if(child){const line=previewArrow();markDirection(line,'result');paths.push({a:b,b:child,line});}
+     if(parent){const line=previewArrow();markDirection(line,child.n.direction||'result');paths.push({a:parent,b,line});}
+    }else{
+     const sources=sourceBoxes();
+     for(const a of sources){const line=previewArrow();paths.push({a,b,line,sources});}
     }
    }
    if(first&&activeBox())ui.camera=pin(activeBox());
@@ -1967,12 +2024,14 @@ const ideaMap = (() => {
    action('delete').disabled=!active&&!ui.picked;
    action('delete').textContent=ui.picked?'Delete drawing':'Delete branch';
    action('move').disabled=!active||read().length<2;
+   action('addParent').disabled=!active;
+   action('changeChild').disabled=!active||!read().some(n=>n.parent===active.id);
    action('left').disabled=index<1;
    action('right').disabled=index<0||index===peers.length-1;
    action('arrange').disabled=!read().length;
    action('undo').disabled=!ui.undo.length;
    action('redo').disabled=!ui.redo.length;
-   action('cancel').hidden=!ui.edit&&!ui.move&&!ui.pending;
+   action('cancel').hidden=!ui.edit&&!ui.move&&!ui.pending&&!ui.reconnect&&!ui.chooseChild;
    action('source').textContent=ui.source?'Hide essay':'Show essay';
    action('expand').textContent=ui.wide?'Restore':'Expand';
    q('.map-paper').hidden=!ui.source;
@@ -1982,14 +2041,14 @@ const ideaMap = (() => {
     b.el.setAttribute('aria-pressed',String(chosen));
     b.el.classList.toggle('grouped',!!ui.group&&chosen);
    }
-   if(ui.group)for(const key of ['edit','delete','move','left','right','arrange'])action(key).disabled=true;
+   if(ui.group)for(const key of ['edit','delete','move','addParent','changeChild','left','right','arrange'])action(key).disabled=true;
    for(const tool of ['select','idea','link','pen','shape','erase'])action(tool).setAttribute('aria-pressed',String(ui.tool===tool));
    canvas.dataset.tool=ui.tool;
    canvas.classList.toggle('is-blank',!bounds);
    form.hidden=drawing()||ui.tool==='link'||ui.tool==='idea';
    palette.hidden=!form.hidden;
    groupBar();
-   directionBar.hidden=ui.move||ui.edit||!(ui.tool==='link'||ui.tool==='select'&&(!!active||!!ui.group));
+   directionBar.hidden=ui.move||ui.edit||ui.parentInsert||ui.reconnect||ui.chooseChild||!(ui.tool==='link'||ui.tool==='select'&&(!!active||!!ui.group));
    showDirection(directionBar,ui.direction);
    if(ui.group&&!ui.pending)form.hidden=true;
    field.placeholder=ui.edit?'Revise this idea…':ui.pending?'Type an idea…':!active?'New idea…':!active.parent?'Next main point…':'Supporting idea…';
@@ -1998,8 +2057,10 @@ const ideaMap = (() => {
     form.querySelector('button').textContent=ui.direction==='cause'?'Add cause':'Add idea';
     field.placeholder=ui.direction==='cause'?'What leads to this?':'Related idea…';
    }
-   form.querySelector('button').disabled=ui.move;
-   help(ui.move?'Select the new parent idea.':'');
+   if(ui.parentInsert){field.placeholder='Type the new parent idea…';form.querySelector('button').textContent='Add parent';}
+   form.querySelector('button').disabled=!!(ui.move||ui.reconnect||ui.chooseChild);
+   field.disabled=!!(ui.move||ui.reconnect||ui.chooseChild);
+   help(ui.move?'Select the new parent idea.':ui.chooseChild?'Select the child connection you want to replace.':ui.reconnect?(ui.reconnect.end==='from'?'Select the new parent / source.':'Select the new child / target.'):ui.parentInsert?'Insert a new idea above the selected node.':'');
    const hints={idea:'Click the board to place a new idea.',link:ui.from?'Choose an idea or click a blank spot.':'Select an idea to start a link.',erase:'Click a drawing or an extra connection to erase it.'};
    if(!palette.hidden){
     const choices=ui.tool==='shape'?shapes.map(k=>'<button type="button" data-shape="'+k+'" aria-pressed="'+(ui.shape===k)+'" aria-label="'+k+'" title="'+k+'">'+({line:'╱',arrow:'↗',box:'□',oval:'○'})[k]+'</button>').join(''):'';
@@ -2012,7 +2073,7 @@ const ideaMap = (() => {
   function draft(value){ui.draft=field.value=value;richSchedule();}
   function finish(){
    if(ui.edit)draft(ui.beforeEdit||'');
-   ui.edit=ui.move=ui.targeting=false;ui.pending=null;ui.from=null;
+   ui.edit=ui.move=ui.targeting=false;ui.pending=null;ui.from=null;ui.parentInsert=null;ui.reconnect=null;ui.chooseChild=null;
   }
   function tool(k){
    finish();clearGroup();ui.tool=k;ui.picked=null;
@@ -2044,7 +2105,10 @@ const ideaMap = (() => {
    const item=relation(id);
    if(!item||!relation(parent))return;
    if(subtree(id).has(parent))return help('Choose an idea outside this branch.');
-   commit([...read().filter(n=>n!==item),{...item,parent}],id);
+   const out=reconnectNodes(locked(),art().links,{from:item.parent,to:id},'from',parent);
+   if(item.parent&&out.error)return help(out.error+' Choose another parent.');
+   if(!item.parent&&connected(id,parent,art()))return help('Those ideas already have a connection.');
+   commit(item.parent?out.nodes:locked().map(n=>n.id===id?{...n,parent,direction:n.direction||'result'}:n),id);
   }
   function connected(from,to,data){
    return relation(to).parent===from||relation(from).parent===to||
@@ -2105,10 +2169,12 @@ const ideaMap = (() => {
   }
   form.onsubmit=ev=>{
    ev.preventDefault();
-   if(ui.move||form.hidden)return;
+   if(ui.move||ui.reconnect||ui.chooseChild||form.hidden)return;
    if(!field.value.trim()){field.focus();return;}
    const text=field.value,active=current(),id=ID();
-   if(ui.edit&&active)commit(read().map(n=>n===active?{...n,text}:n),active.id,art(),active.id);
+   if(ui.parentInsert&&active){
+    const next={id,text,...ui.pending};draft('');commit(insertParent(locked(),active.id,next),id,art(),id);
+   }else if(ui.edit&&active)commit(read().map(n=>n===active?{...n,text}:n),active.id,art(),active.id);
    else{
     const free=ui.pending||read().some(placed)||art().marks.length;
     const pos=free?ui.pending||vacant(active?.id):{};
@@ -2127,7 +2193,7 @@ const ideaMap = (() => {
    el.textContent=ui.draft.trim()||'New idea';
    const h=el.offsetHeight;
    el.style.top=(ui.pending.y-h/2)+'px';
-   for(const path of paths)if(path.b.el===el)path.b.h=h;
+   for(const path of paths){if(path.b.el===el)path.b.h=h;if(path.a.el===el)path.a.h=h;}
    position();
   }
   field.oninput=()=>{ui.draft=field.value;refreshPreview();};
@@ -2145,6 +2211,7 @@ const ideaMap = (() => {
   lab.onclick=ev=>{
    const control=ev.target.closest('button');
    if(!control)return;
+   if(control.dataset.reconnect&&editingEdge)return beginReconnect(editingEdge,control.dataset.reconnect);
    if(control.dataset.direction){
     if(editor.contains(control))return editDirection(control.dataset.direction);
     ui.direction=control.dataset.direction;
@@ -2165,6 +2232,9 @@ const ideaMap = (() => {
    const key=control.dataset.map;
    if(!key)return;
    const active=current();
+   if(key==='newIdea'){const p=freeSpot({...ui.camera});return place(p,null);}
+   if(key==='addParent')return addParent();
+   if(key==='changeChild')return startChangeChild();
    if(key==='group')return startGroup();
    if(key==='ungroup'){
     if(ui.targeting){ui.targeting=false;controls();return;}
@@ -2186,7 +2256,7 @@ const ideaMap = (() => {
     draft(field.value+(field.value?' ':'')+ui.quote);refreshPreview();ui.quote='';getSelection()?.removeAllRanges();field.focus();return;
    }
    if(key==='edit')return edit(active?.id);
-   if(key==='move'){tool('select');ui.move=true;controls();return;}
+   if(key==='move'){tool('select');ui.move=true;controls();canvas.focus({preventScroll:true});return;}
    if(key==='cancel')return cancelPreview();
    if(key==='arrange'){
     ui.tool='select';commit(read().map(({x,y,...n})=>n),ui.active);
@@ -2221,6 +2291,8 @@ const ideaMap = (() => {
    select(id);ui.edit=true;ui.beforeEdit=field.value;draft(current().text);controls();field.select();
   }
   function choose(id){
+   if(ui.reconnect)return applyReconnect(id);
+   if(ui.chooseChild){const child=relation(id);if(child?.parent!==ui.chooseChild)return help('Select a direct child of the selected idea.');ui.reconnect={edge:{from:ui.chooseChild,to:id},end:'to'};ui.chooseChild=null;controls();return;}
    if(ui.targeting)return connectGroup(id);
    if(ui.group)return toggleMember(id);
    if(ui.move)return move(ui.active,id);
@@ -2300,9 +2372,9 @@ const ideaMap = (() => {
    if(ev.button===1||ui.space)kind='pan';
    else if(kind==='erase')return erase(ev.target);
    else if(kind==='idea')return place(p,null);
-   else if(kind==='select'&&node&&(ui.group||ev.shiftKey||ev.metaKey||ev.ctrlKey)&&!ui.move)kind='member';
+   else if(kind==='select'&&node&&(ui.group||ev.shiftKey||ev.metaKey||ev.ctrlKey)&&!ui.move&&!ui.reconnect&&!ui.chooseChild)kind='member';
    else if(kind==='select'&&!node&&!handle&&(!inkId||ui.group)&&cards.length&&
-           !ui.pending&&!ui.targeting&&!ui.move&&!ui.edit&&(ev.pointerType!=='touch'||ui.group))kind='box';
+           !ui.pending&&!ui.targeting&&!ui.move&&!ui.edit&&!ui.reconnect&&!ui.chooseChild&&(ev.pointerType!=='touch'||ui.group))kind='box';
    else if(kind==='select'&&ui.group&&!handle)kind='pan';
    else if(kind==='select')kind=handle?'branch':node?'card':inkId&&!ui.move?'ink':'pan';
    else if(kind==='link'&&!node){if(ui.from)return place(p,ui.from);return;}
@@ -2346,7 +2418,7 @@ const ideaMap = (() => {
     ui.camera=point(g.cam.x+(g.pixel.x-pixel.x)/scale,g.cam.y+(g.pixel.y-pixel.y)/scale);paint();
    }else if(g.kind==='ink'){
     g.el.setAttribute('transform','translate('+(p.x-g.p.x)+' '+(p.y-g.p.y)+')');
-   }else if(g.kind==='card'&&!ui.move){
+   }else if(g.kind==='card'&&!ui.move&&!ui.reconnect&&!ui.chooseChild){
     const b=boxes.get(g.node);b.x=g.start.x+p.x-g.p.x;b.y=g.start.y+p.y-g.p.y;position();
    }else if(g.preview){
     const target={...p,w:0,h:0};
@@ -2382,7 +2454,7 @@ const ideaMap = (() => {
     if(!g.moved&&!ui.space&&ev.button===0){
      if(ui.pending||ui.targeting)return cancelPreview();
      if(ui.group)return;
-     if(ui.move||ui.edit||ui.picked)return tool('select');
+     if(ui.move||ui.edit||ui.picked||ui.reconnect||ui.chooseChild)return tool('select');
      if(ui.lastTap&&Date.now()-ui.lastTap.at<380&&segment(ui.lastTap.pos,g.pixel)<8){
       ui.lastTap=null;return place(p,null);
      }
@@ -2391,6 +2463,7 @@ const ideaMap = (() => {
     return;
    }
    if(g.kind==='card'){
+    if(ui.move||ui.reconnect||ui.chooseChild)return choose(g.node);
     if(g.moved&&!ui.move){ui.tap=null;return commit(locked(),g.node);}
     if(!ui.move&&ui.tap?.id===g.node&&Date.now()-ui.tap.at<380){
      ui.tap=null;return edit(g.node);
@@ -2420,7 +2493,7 @@ const ideaMap = (() => {
     if(ui.pending||ui.targeting)return cancelPreview();
     if(ui.group)return endGroup();
     if(ui.picked)return tool('select');
-    if(ui.edit||ui.move||ui.pending||ui.tool!=='select')tool('select');
+    if(ui.edit||ui.move||ui.pending||ui.reconnect||ui.chooseChild||ui.tool!=='select')tool('select');
     else if(ui.wide)action('expand').click();
     return;
    }
