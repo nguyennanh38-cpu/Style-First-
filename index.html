@@ -1063,7 +1063,20 @@ body:has(#ideaLab.map-wide){overflow:hidden}
 }
 @container (max-width:345px){#ideaLab button[data-direction]{font-size:13px!important;padding:3px;gap:2px}}
 
-#ideaLab .edge-endpoints{display:flex;gap:7px;flex-wrap:wrap;margin-top:9px;border-top:1px solid #43516a;padding-top:9px}#ideaLab .edge-endpoints button{font:inherit;color:#e8eef6;background:#26364e;border:1px solid #52617a;border-radius:7px;padding:8px 12px;cursor:pointer}#ideaLab .relation-tools{display:flex;gap:5px;flex-wrap:wrap}#ideaLab [data-map=newIdea]{background:#2257a5}#ideaLab .map-compose textarea:disabled{opacity:.55}</style>
+#ideaLab .edge-endpoints{display:flex;gap:7px;flex-wrap:wrap;margin-top:9px;border-top:1px solid #43516a;padding-top:9px}#ideaLab .edge-endpoints button{font:inherit;color:#e8eef6;background:#26364e;border:1px solid #52617a;border-radius:7px;padding:8px 12px;cursor:pointer}#ideaLab .relation-tools{display:flex;gap:5px;flex-wrap:wrap}#ideaLab [data-map=newIdea]{background:#2257a5}#ideaLab .map-compose textarea:disabled{opacity:.55}
+/* Direct on-canvas editing; the former detached text field is no longer displayed. */
+#ideaLab .map-compose[hidden],#ideaLab .map-compose [hidden],#ideaLab .ink-strip[hidden]{display:none!important}
+#ideaLab .map-compose{justify-content:flex-end;gap:8px;padding:5px 8px}
+#ideaLab .map-compose button{min-height:38px!important;font-size:calc(22px * var(--map-size,1))!important;padding:6px 12px!important}
+#ideaLab .map-edit-hint{flex:1 1 220px;font-size:calc(21px * var(--map-size,1));color:#b7c8dc}
+#ideaLab .map-node.map-editing,#ideaLab .placement.draft-card.map-editing{box-sizing:border-box;pointer-events:auto;max-height:none;overflow:visible;cursor:text;user-select:text;touch-action:auto;outline:2px solid #8dd4ff;outline-offset:3px}
+#ideaLab .map-inline-editor{display:block;width:100%;min-width:0;max-width:100%;box-sizing:border-box;resize:none;overflow:hidden;background:transparent;color:inherit;border:0;outline:none;box-shadow:none;padding:0;margin:0;font:inherit!important;font-size:inherit!important;line-height:inherit;text-align:center;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;cursor:text;touch-action:auto}
+#ideaLab .map-inline-editor::placeholder{color:#a8bdd5;opacity:.8}
+#ideaLab .map-canvas[data-tool=select]{cursor:grab}
+#ideaLab .map-canvas.selecting{cursor:crosshair}
+#ideaLab .map-canvas.panning{cursor:grabbing}
+#ideaLab .map-canvas:has(.map-node.grouped):not(.panning){cursor:crosshair}
+</style>
   <title>Style First — Writing Mastery Lab</title>
 </head>
 <body>
@@ -1502,7 +1515,7 @@ const ideaMap = (() => {
     <section class="map-board" aria-label="Idea flow">
      <div class="map-tools" role="group" aria-label="Board tools">
       <div class="tool-group">
-       ${btn('select','Select','Drag over ideas to group them. Hold Space and drag to pan.')}${btn('group','Group','Drag over ideas or click them one at a time')}${btn('newIdea','New idea','Add an independent idea without a parent')}${btn('idea','Place idea','Click anywhere to place an independent idea')}${btn('link','Link','Connect two ideas')}${btn('pen','Pen','Freehand pen')}${btn('shape','Shape','Draw shapes and arrows')}${btn('erase','Erase','Erase ink or links')}
+       ${btn('select','Select','Drag empty space to pan. Shift-drag to group ideas. Double-click a node to edit.')}${btn('group','Group','Drag over ideas or click them one at a time')}${btn('newIdea','New idea','Add an independent idea without a parent')}${btn('idea','Place idea','Click anywhere to place an independent idea')}${btn('link','Link','Connect two ideas')}${btn('pen','Pen','Freehand pen')}${btn('shape','Shape','Draw shapes and arrows')}${btn('erase','Erase','Erase ink or links')}
       </div>
       <div class="tool-group relation-tools">${btn('addParent','Add parent','Insert a new parent above the selected idea')}${btn('move','Change parent','Choose a different parent for the selected idea')}${btn('changeChild','Change child','Replace a child connection of the selected idea')}</div><div class="tool-group history-tools">
        ${btn('undo','','Undo')}${btn('redo','','Redo')}
@@ -1543,8 +1556,8 @@ const ideaMap = (() => {
      </div>
      <div class="ink-strip" hidden></div>
      <p class="map-help" role="status"></p>
-     <form class="map-compose"><textarea rows="2" aria-label="Idea" required>${esc(ui.draft)}</textarea>
-      <button type="submit">Add idea</button>${btn('cancel','Cancel')}</form>
+     <form class="map-compose" id="mapComposeForm" hidden><textarea hidden tabindex="-1" aria-hidden="true">${esc(ui.draft)}</textarea><span class="map-edit-hint">Type inside the node · Enter / Cmd + Enter to save · Esc to cancel</span>
+      <button type="submit">Save idea</button>${btn('cancel','Cancel')}</form>
     </section>
    </div></section>`;
  }
@@ -1553,7 +1566,7 @@ const ideaMap = (() => {
   const lab=D('ideaLab');
   if(mode!=='stage'||stageId!==stage||!lab){ui=null;return;}
   const q=s=>lab.querySelector(s),action=id=>q('[data-map="'+id+'"]');
-  const paper=q('.map-source'),canvas=q('.map-canvas'),field=q('textarea'),form=q('form');
+  const paper=q('.map-source'),canvas=q('.map-canvas'),form=q('.map-compose'),field=form.querySelector('textarea');
   let scale=1,gesture=null;
   const layers=art;
   const groupStrip=q('.group-strip'),directionBar=q('.direction-bar'),editor=q('#edgeEditor');
@@ -1620,7 +1633,7 @@ const ideaMap = (() => {
    const p=freeSpot(point(b.x,b.y-b.h/2-110));
    finish();clearGroup();ui.tool='select';ui.active=child.id;ui.direction='result';ui.parentInsert=child.id;ui.beforePlace=field.value;ui.pending=p;draw();
    if(!ui.fitting){ui.camera=point(p.x,p.y);paint();}
-   field.focus({preventScroll:true});
+   focusInline();
   }
   function startChangeChild(){
    const active=current();if(!active)return;
@@ -1666,7 +1679,10 @@ const ideaMap = (() => {
   const drawing=()=>['pen','shape','erase'].includes(ui.tool);
   const palette=q('.ink-strip'),more=q('#mapMore');
   const point=(x,y)=>({x,y});
-  let cards=[],paths=[],boxes=new Map(),bounds;
+  let cards=[],paths=[],boxes=new Map(),bounds,inlineBox=null;
+  const inlineEditor=()=>q('.map-inline-editor');
+  function focusInline(selectAll=false){const input=inlineEditor();if(input){input.focus({preventScroll:true});if(selectAll)input.select();else input.setSelectionRange(input.value.length,input.value.length);}else canvas.focus({preventScroll:true});}
+  function editingNode(){return !!(ui.pending||ui.edit);}
   const world=()=>q('.map-tree');
   const activeBox=()=>boxes.get(ui.active);
   const center=()=>point(canvas.clientWidth/2,canvas.clientHeight/2);
@@ -1952,14 +1968,16 @@ const ideaMap = (() => {
    if(ui.active&&!current())ui.active=nodes[0]?.id;
    if(!nodes.length&&!data.marks.length)ui.fitting=false;
    canvas.innerHTML='<div class="map-tree"><svg class="board-edges" aria-hidden="true"><defs><marker id="boardHead" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path fill="#a4bddb" d="M0 0L10 5 0 10 2 5Z"/></marker><marker id="boardTail" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse" overflow="visible"><path fill="#a4bddb" d="M0 0L10 5 0 10 2 5Z"/></marker></defs></svg><svg class="board-ink" aria-hidden="true"></svg><button type="button" class="branch-handle" aria-label="Add branch" title="Click to branch or drag to place or connect">+</button></div>';
-   cards=[];paths=[];boxes=new Map();bounds=null;
+   cards=[];paths=[];boxes=new Map();bounds=null;inlineBox=null;
    for(const n of nodes){
-    const el=document.createElement('button');
-    el.type='button';el.className='map-node';el.dataset.node=n.id;
+    const editing=ui.edit&&n.id===ui.active;
+    const el=document.createElement(editing?'div':'button');
+    if(!editing)el.type='button';el.className='map-node';el.dataset.node=n.id;
     world().insertBefore(el,q('.board-ink'));
     const box={n,el};cards.push(box);boxes.set(n.id,box);
    }
    cardPositions();
+   if(ui.edit&&activeBox())mountInline(activeBox());
    function connect(a,b,link,sources){
     if(!a||!b)return;
     const line=svg(q('.board-edges'),'path',{stroke:link?color(link.color):'#a4bddb','stroke-width':2,'marker-end':'url(#boardHead)'});
@@ -1992,15 +2010,15 @@ const ideaMap = (() => {
    }
    if(!bounds&&!ui.pending){
     const empty=document.createElement('div');empty.className='map-empty';
-    empty.innerHTML='<svg viewBox="0 0 204 94" fill="none" stroke-width="2" aria-hidden="true"><path stroke="#91a9c7" d="M102 25V48H40V66M102 48H164V66"/><rect x="64" y="1" width="76" height="26" rx="8" fill="#132749" stroke="#78aaff"/><g fill="#112e29" stroke="#51c293"><rect x="3" y="65" width="74" height="26" rx="8"/><rect x="127" y="65" width="74" height="26" rx="8"/></g></svg><b>Start with an idea</b><span>Type below, double-click anywhere, or pick up the pen.</span>';
+    empty.innerHTML='<svg viewBox="0 0 204 94" fill="none" stroke-width="2" aria-hidden="true"><path stroke="#91a9c7" d="M102 25V48H40V66M102 48H164V66"/><rect x="64" y="1" width="76" height="26" rx="8" fill="#132749" stroke="#78aaff"/><g fill="#112e29" stroke="#51c293"><rect x="3" y="65" width="74" height="26" rx="8"/><rect x="127" y="65" width="74" height="26" rx="8"/></g></svg><b>Start with an idea</b><span>Click New idea, double-click anywhere, or pick up the pen.</span>';
     canvas.append(empty);
    }
    if(ui.pending){
     const preview=document.createElement('div');
     preview.className='placement draft-card';
-    preview.textContent=ui.draft.trim()||'New idea';
     world().append(preview);
     const b={...ui.pending,w:preview.offsetWidth,h:preview.offsetHeight,el:preview};
+    mountInline(b);
     preview.style.left=(b.x-b.w/2)+'px';preview.style.top=(b.y-b.h/2)+'px';
     include(b.x,b.y,b.w/2,b.h/2);
     if(ui.parentInsert){
@@ -2045,12 +2063,14 @@ const ideaMap = (() => {
    for(const tool of ['select','idea','link','pen','shape','erase'])action(tool).setAttribute('aria-pressed',String(ui.tool===tool));
    canvas.dataset.tool=ui.tool;
    canvas.classList.toggle('is-blank',!bounds);
-   form.hidden=drawing()||ui.tool==='link'||ui.tool==='idea';
-   palette.hidden=!form.hidden;
+   form.hidden=!editingNode()&&!ui.move&&!ui.reconnect&&!ui.chooseChild;
+   palette.hidden=!(drawing()||ui.tool==='link'||ui.tool==='idea');
+   form.querySelector('.map-edit-hint').hidden=!editingNode();
+   form.querySelector('button[type=submit]').hidden=!editingNode();
    groupBar();
    directionBar.hidden=ui.move||ui.edit||ui.parentInsert||ui.reconnect||ui.chooseChild||!(ui.tool==='link'||ui.tool==='select'&&(!!active||!!ui.group));
    showDirection(directionBar,ui.direction);
-   if(ui.group&&!ui.pending)form.hidden=true;
+   if(ui.group&&!ui.pending&&!ui.edit)form.hidden=true;
    field.placeholder=ui.edit?'Revise this idea…':ui.pending?'Type an idea…':!active?'New idea…':!active.parent?'Next main point…':'Supporting idea…';
    form.querySelector('button').textContent=ui.group?'Add idea':ui.edit?'Save changes':!active?(read().length?'Add idea':'Start map'):!active.parent?'Add branch':'Add detail';
    if(!directionBar.hidden&&active&&!ui.edit&&ui.direction!=='result'){
@@ -2070,7 +2090,25 @@ const ideaMap = (() => {
    }
    position();refreshButtonHotkeys();
   }
-  function draft(value){ui.draft=field.value=value;richSchedule();}
+  function draft(value){ui.draft=field.value=value;const input=inlineEditor();if(input&&input.value!==value)input.value=value;richSchedule();}
+  function resizeInline(input){
+   input.style.height='0px';input.style.height=Math.max(24,input.scrollHeight)+'px';
+   const b=inlineBox;if(!b)return;
+   b.w=b.el.offsetWidth;b.h=b.el.offsetHeight;
+   if(ui.pending){b.el.style.left=(b.x-b.w/2)+'px';b.el.style.top=(b.y-b.h/2)+'px';}
+   if(bounds)include(b.x,b.y,b.w/2,b.h/2);
+  }
+  function mountInline(b){
+   inlineBox=b;b.el.classList.add('map-editing');b.el.replaceChildren();
+   const input=document.createElement('textarea');input.className='map-inline-editor';input.rows=1;input.value=ui.draft;input.placeholder='Type idea…';input.setAttribute('aria-label',ui.edit?'Edit idea':'New idea');input.setAttribute('form','mapComposeForm');
+   b.el.append(input);resizeInline(input);
+   input.oninput=()=>{ui.draft=field.value=input.value;resizeInline(input);position();richSchedule();};
+   input.onkeydown=ev=>{
+    if(ev.isComposing||ev.keyCode===229)return;
+    if(ev.key==='Enter'&&!ev.shiftKey&&!ev.altKey&&!ev.ctrlKey&&!ev.metaKey){ev.preventDefault();if(!ev.repeat)form.requestSubmit();}
+    if(ev.key==='Escape'){ev.preventDefault();ev.stopPropagation();cancelPreview();}
+   };
+  }
   function finish(){
    if(ui.edit)draft(ui.beforeEdit||'');
    ui.edit=ui.move=ui.targeting=false;ui.pending=null;ui.from=null;ui.parentInsert=null;ui.reconnect=null;ui.chooseChild=null;
@@ -2082,7 +2120,7 @@ const ideaMap = (() => {
   }
   function select(id){
    finish();clearGroup();ui.tool='select';ui.active=id;ui.picked=null;
-   draw();field.focus({preventScroll:true});
+   draw();canvas.focus({preventScroll:true});
   }
   const snapshot=()=>({nodes:read(),board:art(),active:ui.active});
   function commit(nodes,active,data=art(),focusId){
@@ -2136,7 +2174,7 @@ const ideaMap = (() => {
   }
   function addBranch(){
    if(!current()||ui.group?.length<2)return;
-   if(ui.pending){field.focus();return;}
+   if(ui.pending){focusInline();return;}
    place(ui.group?groupSpot():vacant(ui.active),ui.active);
   }
   function cancelPreview(){
@@ -2153,7 +2191,7 @@ const ideaMap = (() => {
     ui.camera=point(Math.max(p.x-padX,Math.min(p.x+padX,ui.camera.x)),Math.max(p.y-padY,Math.min(p.y+padY,ui.camera.y)));
     paint();
    }
-   field.focus({preventScroll:true});
+   focusInline();
   }
   function vacant(parent){
    const b=boxes.get(parent);
@@ -2169,12 +2207,12 @@ const ideaMap = (() => {
   }
   form.onsubmit=ev=>{
    ev.preventDefault();
-   if(ui.move||ui.reconnect||ui.chooseChild||form.hidden)return;
-   if(!field.value.trim()){field.focus();return;}
+   if(ui.move||ui.reconnect||ui.chooseChild||!editingNode())return;
+   if(!field.value.trim()){focusInline();return;}
    const text=field.value,active=current(),id=ID();
    if(ui.parentInsert&&active){
     const next={id,text,...ui.pending};draft('');commit(insertParent(locked(),active.id,next),id,art(),id);
-   }else if(ui.edit&&active)commit(read().map(n=>n===active?{...n,text}:n),active.id,art(),active.id);
+   }else if(ui.edit&&active){const nodes=locked().map(n=>n.id===active.id?{...n,text}:n);commit(nodes,active.id,art(),active.id);draft('');}
    else{
     const free=ui.pending||read().some(placed)||art().marks.length;
     const pos=free?ui.pending||vacant(active?.id):{};
@@ -2185,23 +2223,9 @@ const ideaMap = (() => {
     draft('');
     commit([...(free?locked():read()),next],active?.id||id,data,id);
    }
-   (ui.group?canvas:field).focus({preventScroll:true});
+   canvas.focus({preventScroll:true});
   };
-  function refreshPreview(){
-   const el=q('.draft-card');
-   if(!el)return;
-   el.textContent=ui.draft.trim()||'New idea';
-   const h=el.offsetHeight;
-   el.style.top=(ui.pending.y-h/2)+'px';
-   for(const path of paths){if(path.b.el===el)path.b.h=h;if(path.a.el===el)path.a.h=h;}
-   position();
-  }
-  field.oninput=()=>{ui.draft=field.value;refreshPreview();};
-  field.onkeydown=ev=>{
-   if(ev.key==='Enter'&&!ev.isComposing&&!ev.shiftKey&&!ev.metaKey&&!ev.altKey&&!ev.ctrlKey){
-    ev.preventDefault();if(!ev.repeat)form.requestSubmit();
-   }
-  };
+  function refreshPreview(){const input=inlineEditor();if(input){input.value=ui.draft;resizeInline(input);position();}}
   paper.onscroll=()=>{ui.scroll=paper.scrollTop;};
   function capture(){
    const sel=getSelection();
@@ -2217,7 +2241,7 @@ const ideaMap = (() => {
     ui.direction=control.dataset.direction;
     for(const e of paths)if(!e.hit)markDirection(e.line,ui.direction);
     controls();
-    (form.hidden?canvas:field).focus({preventScroll:true});
+    if(editingNode())focusInline();else canvas.focus({preventScroll:true});
     return;
    }
    if(control.closest('#mapMore'))more.hidePopover();
@@ -2231,6 +2255,10 @@ const ideaMap = (() => {
    if(control.classList.contains('branch-handle')&&ev.detail===0){addBranch();return;}
    const key=control.dataset.map;
    if(!key)return;
+   if(editingNode()&&!['cancel','quote','source','expand','in','out','fit'].includes(key)){
+    if(!field.value.trim()){help('Finish the idea or cancel it first.');focusInline();return;}
+    form.requestSubmit();
+   }
    const active=current();
    if(key==='newIdea'){const p=freeSpot({...ui.camera});return place(p,null);}
    if(key==='addParent')return addParent();
@@ -2249,11 +2277,11 @@ const ideaMap = (() => {
     capture();
     if(!ui.quote)return toast('Select a phrase in the essay first.');
     if(ui.tool!=='select')tool('select');
-    if(ui.group&&!ui.pending){
-     if(ui.group.length<2)return toast('Select two or more ideas first.');
-     addBranch();
+    if(!editingNode()){
+     if(ui.group&&ui.group.length<2)return toast('Select two or more ideas first.');
+     if(current())addBranch();else place(freeSpot({...ui.camera}),null);
     }
-    draft(field.value+(field.value?' ':'')+ui.quote);refreshPreview();ui.quote='';getSelection()?.removeAllRanges();field.focus();return;
+    draft(field.value+(field.value?' ':'')+ui.quote);refreshPreview();ui.quote='';getSelection()?.removeAllRanges();focusInline();return;
    }
    if(key==='edit')return edit(active?.id);
    if(key==='move'){tool('select');ui.move=true;controls();canvas.focus({preventScroll:true});return;}
@@ -2288,7 +2316,7 @@ const ideaMap = (() => {
   });
   function edit(id){
    if(!id)return;
-   select(id);ui.edit=true;ui.beforeEdit=field.value;draft(current().text);controls();field.select();
+   select(id);ui.edit=true;ui.beforeEdit=field.value;draft(current().text);draw();focusInline();
   }
   function choose(id){
    if(ui.reconnect)return applyReconnect(id);
@@ -2362,7 +2390,11 @@ const ideaMap = (() => {
   }
   function start(ev){
    clearGuides();
+   if(ev.target.closest('.map-inline-editor'))return;
    if(gesture||ev.button>1)return;
+   if(editingNode()&&ev.button===0&&ev.target.closest('[data-node],.branch-handle,[data-edge],[data-ink],[data-stroke]')){
+    ev.preventDefault();if(field.value.trim())form.requestSubmit();else focusInline();return;
+   }
    ev.preventDefault();
    canvas.focus({preventScroll:true});
    const pixel=local(ev),p=pin(coords(pixel)),node=ev.target.closest('[data-node]')?.dataset.node;
@@ -2374,15 +2406,13 @@ const ideaMap = (() => {
    else if(kind==='idea')return place(p,null);
    else if(kind==='select'&&node&&(ui.group||ev.shiftKey||ev.metaKey||ev.ctrlKey)&&!ui.move&&!ui.reconnect&&!ui.chooseChild)kind='member';
    else if(kind==='select'&&!node&&!handle&&(!inkId||ui.group)&&cards.length&&
-           !ui.pending&&!ui.targeting&&!ui.move&&!ui.edit&&!ui.reconnect&&!ui.chooseChild&&(ev.pointerType!=='touch'||ui.group))kind='box';
+           !ui.pending&&!ui.targeting&&!ui.move&&!ui.edit&&!ui.reconnect&&!ui.chooseChild&&(ui.group||ev.shiftKey||ev.metaKey||ev.ctrlKey))kind='box';
    else if(kind==='select'&&ui.group&&!handle)kind='pan';
    else if(kind==='select')kind=handle?'branch':node?'card':inkId&&!ui.move?'ink':'pan';
    else if(kind==='link'&&!node){if(ui.from)return place(p,ui.from);return;}
    const g=gesture={kind,pixel,p,node,id:ev.pointerId,cam:{...ui.camera}};
-   if(kind==='box'){
-    g.keep=ev.shiftKey||ev.metaKey||ev.ctrlKey?sourceIds():[];
-    g.edge=paths[ev.target.dataset.edge];
-   }
+   if(kind==='box')g.keep=ev.shiftKey||ev.metaKey||ev.ctrlKey?sourceIds():[];
+   if((kind==='box'||kind==='pan')&&ev.button===0&&!ui.space&&!editingNode())g.edge=paths[ev.target.dataset.edge];
    if(kind==='pen'||kind==='shape'){
     g.mark={id:ID(),kind:kind==='pen'?'pen':ui.shape,color:ui.color,width:ui.width,points:[p]};
     g.path=ink(g.mark);
@@ -2432,7 +2462,7 @@ const ideaMap = (() => {
    g.preview?.forEach(el=>el.remove());
    const p=pin(coords(local(ev)));
    if(g.kind==='box'&&g.moved)return applyBox(g.selection);
-   if(g.edge)return openEdge(g.edge,ev);
+   if(g.edge&&!g.moved)return openEdge(g.edge,ev);
    if(g.mark){
     if(g.kind==='shape'&&segment(p,g.p)*scale<4)return draw();
     const data=art();
@@ -2452,7 +2482,8 @@ const ideaMap = (() => {
    }
    if(g.kind==='pan'||g.kind==='box'){
     if(!g.moved&&!ui.space&&ev.button===0){
-     if(ui.pending||ui.targeting)return cancelPreview();
+     if(editingNode()){if(field.value.trim())form.requestSubmit();else cancelPreview();return;}
+     if(ui.targeting)return cancelPreview();
      if(ui.group)return;
      if(ui.move||ui.edit||ui.picked||ui.reconnect||ui.chooseChild)return tool('select');
      if(ui.lastTap&&Date.now()-ui.lastTap.at<380&&segment(ui.lastTap.pos,g.pixel)<8){
@@ -2498,11 +2529,12 @@ const ideaMap = (() => {
     return;
    }
    if(ev.target.closest('input,textarea,select,[contenteditable]'))return;
+   if((ev.key==='F2'||ev.key==='Enter')&&ui.tool==='select'&&!ui.group&&current()&&!editingNode()&&(ev.target===canvas||ev.target.closest('[data-node]'))){ev.preventDefault();edit(ui.active);return;}
    if((ev.metaKey||ev.ctrlKey)&&ev.key.toLowerCase()==='z'){
     ev.preventDefault();history(ev.shiftKey?'redo':'undo');return;
    }
    if(ev.metaKey||ev.ctrlKey||ev.altKey)return;
-   if(ev.key==='+'&&ui.tool==='select'&&!ui.move&&current()){ev.preventDefault();addBranch();return;}
+   if(ev.key==='+'&&ui.tool==='select'&&!ui.move&&!editingNode()&&current()){ev.preventDefault();addBranch();return;}
    if(ev.code==='Space'&&(ev.target===canvas||canvas.matches(':hover'))){
     ev.preventDefault();canvas.focus({preventScroll:true});ui.space=true;canvas.classList.add('pan-ready');
    }
@@ -3174,7 +3206,7 @@ function submitCurrentInput(target){
   if(!button||button.disabled||!button.getClientRects().length)return false;
   button.click();return true;
  };
- const form=target.closest?.('form');
+ const form=target.closest?.('form')||(target.classList?.contains('map-inline-editor')?D('mapComposeForm'):null);
  if(form){
   const button=form.querySelector('button[type="submit"]:not(:disabled),input[type="submit"]:not(:disabled)');
   if(!button||button.disabled||!button.getClientRects().length)return false;
