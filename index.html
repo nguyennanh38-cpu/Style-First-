@@ -1076,6 +1076,7 @@ body:has(#ideaLab.map-wide){overflow:hidden}
 #ideaLab .map-canvas.selecting{cursor:crosshair}
 #ideaLab .map-canvas.panning{cursor:grabbing}
 #ideaLab .map-canvas:has(.map-node.grouped):not(.panning){cursor:crosshair}
+#mapMore [data-map=deleteBranch]{color:#ff9297}#mapMore [data-map=deleteBranch]:disabled{opacity:.45}
 </style>
   <title>Style First — Writing Mastery Lab</title>
 </head>
@@ -1439,6 +1440,50 @@ const ideaMap = (() => {
   if(!child)return nodes;
   return [...nodes.map(n=>n.id===childId?{...n,parent:newNode.id,direction:'result'}:n),{...newNode,parent:child.parent||null,direction:child.direction||'result'}];
  }
+
+ function removeSingleNode(nodes,links,id){
+  const removed=nodes.find(n=>n.id===id);
+  if(!removed)return {nodes,links,children:[],parent:null};
+  const parent=nodes.some(n=>n.id===removed.parent)?removed.parent:null;
+  const children=nodes.filter(n=>n.parent===id).map(n=>n.id);
+  const childSet=new Set(children),duplicates=new Set();
+  const next=nodes.filter(n=>n.id!==id).map(n=>{
+   if(!childSet.has(n.id))return n;
+   let direction=n.direction||'result';
+   // An existing direct connection is stronger evidence than an inferred relationship.
+   if(parent)for(const l of links){
+    if(l.from===parent&&l.to===n.id||l.to===parent&&l.from===n.id){
+     if(!duplicates.size||!links.some(x=>duplicates.has(x.id)&&(x.from===n.id||x.to===n.id))){
+      direction=l.direction||'result';
+      if(l.from===n.id)direction=direction==='result'?'cause':direction==='cause'?'result':direction;
+     }
+     duplicates.add(l.id);
+    }
+   }
+   return {...n,parent,direction};
+  });
+  return {nodes:next,links:links.filter(l=>l.from!==id&&l.to!==id&&!duplicates.has(l.id)),children,parent};
+ }
+ function compactPromotedBranch(nodes,children,removed,rects){
+  if(!children.length||!removed)return nodes;
+  const moving=new Set();
+  for(const child of children)for(const id of branchIds(nodes,child))moving.add(id);
+  const branch=nodes.filter(n=>moving.has(n.id)),others=nodes.filter(n=>!moving.has(n.id));
+  if(branch.some(n=>!rects.has(n.id)||!Number.isFinite(n.x)||!Number.isFinite(n.y)))return nodes;
+  const roots=branch.filter(n=>children.includes(n.id));
+  const center=(Math.min(...roots.map(n=>n.x))+Math.max(...roots.map(n=>n.x)))/2;
+  const dx=removed.x-center,dy=removed.y-Math.min(...roots.map(n=>n.y));
+  const overlaps=(a,b,x,y)=>{
+   const ar=rects.get(a.id),br=rects.get(b.id);
+   return ar&&br&&Math.abs(a.x+x-b.x)<(ar.w+br.w)/2+12&&Math.abs(a.y+y-b.y)<(ar.h+br.h)/2+12;
+  };
+  for(const [x,y] of [[dx,dy],[0,dy],[dx*.5,dy*.75],[0,dy*.75],[0,dy*.5],[0,dy*.25]]){
+   if(!Number.isFinite(x)||!Number.isFinite(y)||Math.abs(x)+Math.abs(y)<1)continue;
+   if(branch.some(a=>others.some(b=>overlaps(a,b,x,y))))continue;
+   return nodes.map(n=>moving.has(n.id)?{...n,x:Math.round((n.x+x)*10)/10,y:Math.round((n.y+y)*10)/10}:n);
+  }
+  return nodes;
+ }
  let ui=null,observer=null;
  // View preferences belong to this browser, separate from synced essay edits.
  const zoomKey=id=>'style-first.map.zoom.'+id;
@@ -1529,7 +1574,7 @@ const ideaMap = (() => {
      </div>
      <div id="mapMore" popover="auto" aria-label="Idea actions">
       ${btn('edit','Edit idea')}${btn('left','Move earlier')}${btn('right','Move later')}
-      ${btn('arrange','Arrange as a tree')}${btn('delete','Delete branch')}
+      ${btn('arrange','Arrange as a tree')}${btn('delete','Delete node (keep children)')}${btn('deleteBranch','Delete entire branch')}
      </div>
      <div id="mapZoomPanel" popover="auto" role="group" aria-label="Zoom settings">
       <div class="zoom-row">
@@ -2040,7 +2085,9 @@ const ideaMap = (() => {
    const active=current(),peers=siblings(),index=peers.indexOf(active);
    action('edit').disabled=!active;
    action('delete').disabled=!active&&!ui.picked;
-   action('delete').textContent=ui.picked?'Delete drawing':'Delete branch';
+   action('delete').textContent=ui.picked?'Delete drawing':'Delete node (keep children)';
+   action('delete').title=ui.picked?'Delete selected drawing':'Delete only this node; keep and promote its children';
+   action('deleteBranch').disabled=!active||!!ui.picked;
    action('move').disabled=!active||read().length<2;
    action('addParent').disabled=!active;
    action('changeChild').disabled=!active||!read().some(n=>n.parent===active.id);
@@ -2059,7 +2106,7 @@ const ideaMap = (() => {
     b.el.setAttribute('aria-pressed',String(chosen));
     b.el.classList.toggle('grouped',!!ui.group&&chosen);
    }
-   if(ui.group)for(const key of ['edit','delete','move','addParent','changeChild','left','right','arrange'])action(key).disabled=true;
+   if(ui.group)for(const key of ['edit','delete','deleteBranch','move','addParent','changeChild','left','right','arrange'])action(key).disabled=true;
    for(const tool of ['select','idea','link','pen','shape','erase'])action(tool).setAttribute('aria-pressed',String(ui.tool===tool));
    canvas.dataset.tool=ui.tool;
    canvas.classList.toggle('is-blank',!bounds);
@@ -2292,9 +2339,17 @@ const ideaMap = (() => {
     return;
    }
    if(key==='delete'&&ui.picked)return erase({dataset:{ink:ui.picked}});
-   if(key==='delete'&&active){
+   if(key==='delete'&&active&&!ui.group){
+    const data=art(),nodes=locked(),out=removeSingleNode(nodes,data.links,active.id);
+    const arranged=compactPromotedBranch(out.nodes,out.children,boxes.get(active.id),boxes);
+    const focus=out.parent||out.children[0]||arranged[0]?.id||null;
+    commit(arranged,focus,{...data,links:out.links},focus);
+    toast(out.children.length?'Node deleted; children preserved. Undo to restore.':'Node deleted. Undo to restore.');
+    return;
+   }
+   if(key==='deleteBranch'&&active&&!ui.group){
     const ids=subtree(active.id);
-    if(ids.size>1&&!confirm('Delete this branch and all '+(ids.size-1)+' ideas below it?'))return;
+    if(!confirm('Delete this entire branch, including '+(ids.size-1)+' descendant ideas?'))return;
     const data=art();
     return commit(read().filter(n=>!ids.has(n.id)),active.parent,{...data,links:data.links.filter(l=>!ids.has(l.from)&&!ids.has(l.to))});
    }
