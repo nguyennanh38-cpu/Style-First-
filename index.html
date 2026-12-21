@@ -1077,6 +1077,11 @@ body:has(#ideaLab.map-wide){overflow:hidden}
 #ideaLab .map-canvas.panning{cursor:grabbing}
 #ideaLab .map-canvas:has(.map-node.grouped):not(.panning){cursor:crosshair}
 #mapMore [data-map=deleteBranch]{color:#ff9297}#mapMore [data-map=deleteBranch]:disabled{opacity:.45}
+
+/* A small move grip leaves the entire text area available for editing and selection. */
+#ideaLab .map-node.map-editing,#ideaLab .placement.draft-card.map-editing{cursor:grab}
+#ideaLab .map-draft-grip{position:absolute;right:3px;top:-23px;height:24px;min-width:27px;display:grid;place-items:center;background:#263c58;border:1px solid #8dd4ff;border-radius:6px 6px 2px 2px;color:#d6edff;font:700 20px/1 system-ui;cursor:grab;touch-action:none;user-select:none;z-index:5;box-sizing:border-box}
+#ideaLab .map-canvas.moving-draft,#ideaLab .map-canvas.moving-draft .map-editing,#ideaLab .map-canvas.moving-draft .map-draft-grip{cursor:grabbing}
 </style>
   <title>Style First — Writing Mastery Lab</title>
 </head>
@@ -1601,7 +1606,7 @@ const ideaMap = (() => {
      </div>
      <div class="ink-strip" hidden></div>
      <p class="map-help" role="status"></p>
-     <form class="map-compose" id="mapComposeForm" hidden><textarea hidden tabindex="-1" aria-hidden="true">${esc(ui.draft)}</textarea><span class="map-edit-hint">Type inside the node · Enter / Cmd + Enter to save · Esc to cancel</span>
+     <form class="map-compose" id="mapComposeForm" hidden><textarea hidden tabindex="-1" aria-hidden="true">${esc(ui.draft)}</textarea><span class="map-edit-hint">Type inside the node · Drag its border or grip to move · Enter / Cmd + Enter to save · Esc to cancel</span>
       <button type="submit">Save idea</button>${btn('cancel','Cancel')}</form>
     </section>
    </div></section>`;
@@ -2022,7 +2027,10 @@ const ideaMap = (() => {
     const box={n,el};cards.push(box);boxes.set(n.id,box);
    }
    cardPositions();
-   if(ui.edit&&activeBox())mountInline(activeBox());
+   if(ui.edit&&activeBox()){
+    if(ui.editPosition)Object.assign(activeBox(),ui.editPosition);
+    mountInline(activeBox());
+   }
    function connect(a,b,link,sources){
     if(!a||!b)return;
     const line=svg(q('.board-edges'),'path',{stroke:link?color(link.color):'#a4bddb','stroke-width':2,'marker-end':'url(#boardHead)'});
@@ -2148,7 +2156,9 @@ const ideaMap = (() => {
   function mountInline(b){
    inlineBox=b;b.el.classList.add('map-editing');b.el.replaceChildren();
    const input=document.createElement('textarea');input.className='map-inline-editor';input.rows=1;input.value=ui.draft;input.placeholder='Type idea…';input.setAttribute('aria-label',ui.edit?'Edit idea':'New idea');input.setAttribute('form','mapComposeForm');
-   b.el.append(input);resizeInline(input);
+   const grip=document.createElement('span');
+   grip.className='map-draft-grip';grip.setAttribute('aria-hidden','true');grip.title='Drag to move this idea before saving';grip.textContent='⠿';
+   b.el.append(input,grip);resizeInline(input);
    input.oninput=()=>{ui.draft=field.value=input.value;resizeInline(input);position();richSchedule();};
    input.onkeydown=ev=>{
     if(ev.isComposing||ev.keyCode===229)return;
@@ -2158,7 +2168,7 @@ const ideaMap = (() => {
   }
   function finish(){
    if(ui.edit)draft(ui.beforeEdit||'');
-   ui.edit=ui.move=ui.targeting=false;ui.pending=null;ui.from=null;ui.parentInsert=null;ui.reconnect=null;ui.chooseChild=null;
+   ui.edit=ui.move=ui.targeting=false;ui.pending=null;ui.editPosition=null;ui.from=null;ui.parentInsert=null;ui.reconnect=null;ui.chooseChild=null;
   }
   function tool(k){
    finish();clearGroup();ui.tool=k;ui.picked=null;
@@ -2443,10 +2453,28 @@ const ideaMap = (() => {
    canvas.classList.remove('selecting');
    draw();
   }
+  function dragEditorTo(b,p){
+   b.x=p.x;b.y=p.y;
+   if(ui.pending){
+    ui.pending=pin(p);
+    b.el.style.left=(b.x-b.w/2)+'px';b.el.style.top=(b.y-b.h/2)+'px';
+   }else if(ui.edit)ui.editPosition=pin(p);
+   include(b.x,b.y,b.w/2,b.h/2);
+   position();
+  }
   function start(ev){
    clearGuides();
    if(ev.target.closest('.map-inline-editor'))return;
    if(gesture||ev.button>1)return;
+   // The editable node's perimeter and grip are a move target, not a submit action.
+   if(editingNode()&&inlineBox&&ev.button===0&&!ui.space&&ev.target.closest('.map-editing')===inlineBox.el){
+    ev.preventDefault();
+    const input=inlineEditor(),pixel=local(ev);
+    gesture={kind:'draftMove',id:ev.pointerId,pixel,start:pin(inlineBox),zoom:scale,selection:[input.selectionStart,input.selectionEnd,input.selectionDirection]};
+    canvas.classList.add('moving-draft');
+    canvas.setPointerCapture(ev.pointerId);
+    return;
+   }
    if(editingNode()&&ev.button===0&&ev.target.closest('[data-node],.branch-handle,[data-edge],[data-ink],[data-stroke]')){
     ev.preventDefault();if(field.value.trim())form.requestSubmit();else focusInline();return;
    }
@@ -2496,6 +2524,10 @@ const ideaMap = (() => {
    }
    if(!g.moved&&segment(pixel,g.pixel)<4)return;
    g.moved=true;
+   if(g.kind==='draftMove'){
+    if(inlineBox)dragEditorTo(inlineBox,point(g.start.x+(pixel.x-g.pixel.x)/g.zoom,g.start.y+(pixel.y-g.pixel.y)/g.zoom));
+    return;
+   }
    if(g.kind==='box')return boxSelect(g,pixel);
    if(g.kind==='pan'){
     canvas.classList.add('panning');
@@ -2513,7 +2545,13 @@ const ideaMap = (() => {
   function end(ev){
    const g=gesture;if(!g||g.id!==ev.pointerId)return;
    dragTo(ev);gesture=null;
-   canvas.classList.remove('panning');
+   canvas.classList.remove('panning','moving-draft');
+   if(g.kind==='draftMove'){
+    // Keep the original selection and resume typing; no commit until Enter.
+    const input=inlineEditor();
+    if(input){input.focus({preventScroll:true});input.setSelectionRange(...g.selection);}
+    return;
+   }
    g.preview?.forEach(el=>el.remove());
    const p=pin(coords(local(ev)));
    if(g.kind==='box'&&g.moved)return applyBox(g.selection);
@@ -2537,7 +2575,7 @@ const ideaMap = (() => {
    }
    if(g.kind==='pan'||g.kind==='box'){
     if(!g.moved&&!ui.space&&ev.button===0){
-     if(editingNode()){if(field.value.trim())form.requestSubmit();else cancelPreview();return;}
+     if(editingNode()){if(field.value.trim())form.requestSubmit();else focusInline();return;}
      if(ui.targeting)return cancelPreview();
      if(ui.group)return;
      if(ui.move||ui.edit||ui.picked||ui.reconnect||ui.chooseChild)return tool('select');
@@ -2567,7 +2605,13 @@ const ideaMap = (() => {
   }
   function abort(){
    if(!gesture)return;
-   gesture=null;canvas.classList.remove('panning','selecting');draw();
+   const g=gesture;gesture=null;canvas.classList.remove('panning','selecting','moving-draft');
+   if(g.kind==='draftMove'){
+    if(inlineBox)dragEditorTo(inlineBox,g.start);
+    const input=inlineEditor();if(input){input.focus({preventScroll:true});input.setSelectionRange(...g.selection);}
+    return;
+   }
+   draw();if(editingNode())focusInline();
   }
   canvas.onpointerdown=start;canvas.onpointermove=dragTo;canvas.onpointerup=end;
   canvas.onpointercancel=canvas.onlostpointercapture=abort;
