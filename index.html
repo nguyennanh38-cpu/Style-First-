@@ -1091,6 +1091,21 @@ body:has(#ideaLab.map-wide){overflow:hidden}
 #ideaLab .relation-tools [data-map=addChild],#ideaLab .relation-tools [data-map=addParent]{background:#1d3556;border-color:#385779;min-width:72px;width:auto;padding:4px 8px}
 #ideaLab .relation-tools [data-map=addChild] span,#ideaLab .relation-tools [data-map=addParent] span{white-space:nowrap;line-height:1.05}
 #ideaLab .relation-tools kbd{display:block;font-family:inherit;font-size:.8em;font-weight:650;color:#b9d8ff;line-height:1.2;margin-top:3px}
+
+#ideaLab [data-tool=select] .board-edges [data-edge]{pointer-events:stroke;stroke:transparent;cursor:pointer}
+#ideaLab [data-tool=select] .board-edges path:has(+ [data-edge]:hover),#ideaLab .board-edges path.editing-edge{stroke:#7ad8ff;stroke-width:3;filter:drop-shadow(0 0 3px #68baff)}
+#ideaLab #edgeEditor{box-sizing:border-box;width:min(620px,calc(100vw - 16px));max-height:calc(100dvh - 16px);padding:16px;border-radius:12px}
+#ideaLab .edge-editor-heading{display:flex;justify-content:space-between;align-items:center;gap:10px}
+#ideaLab .edge-editor-heading strong{font-size:22px!important;color:#e8f1ff!important}
+#ideaLab [data-edge-close]{border:0;background:transparent;color:#b7cae1;font-size:26px;cursor:pointer;padding:0 6px}
+#ideaLab .edge-pair{gap:12px;padding:10px 0}
+#ideaLab .edge-pair span{white-space:normal;overflow-wrap:anywhere;font-size:18px!important;line-height:1.35;text-align:center;background:#21334a;border:1px solid #455d7c;border-radius:7px;padding:9px}
+#ideaLab .edge-choices{gap:8px}
+#ideaLab .edge-choices button{min-height:64px;font-size:17px!important;border:1px solid #4b6483;border-radius:8px;background:#20344f;color:#dceeff;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:5px}
+#ideaLab .edge-choices button[aria-pressed=true]{background:#25599a;border-color:#80caff;color:#fff}
+#ideaLab .edge-choices button:hover{background:#315b8b}
+#ideaLab .edge-choices svg{width:33px;height:27px;stroke:currentColor;stroke-width:1.8;fill:none;stroke-linecap:round;stroke-linejoin:round}
+#ideaLab .edge-explanation{font-size:14px!important;color:#b4c9e2;line-height:1.45;margin:8px 0 0}
 </style>
   <title>Style First — Writing Mastery Lab</title>
 </head>
@@ -1525,6 +1540,21 @@ const ideaMap = (() => {
   if(ev.ctrlKey)return state.groupCount>1?null:'addParent';
   return 'addChild';
  }
+
+ function changeEdgeRelationship(nodes,links,descriptor,value){
+  if(!['result','cause','both'].includes(value))return null;
+  if(descriptor.linkId){
+   const item=links.find(l=>l.id===descriptor.linkId&&l.from===descriptor.from&&l.to===descriptor.to);
+   if(!item||(item.direction||'result')===value)return null;
+   return {nodes,links:links.map(l=>l.id===item.id?{...l,direction:value}:l)};
+  }
+  const child=nodes.find(n=>n.id===descriptor.to&&n.parent===descriptor.from);
+  if(!child||(child.direction||'result')===value)return null;
+  return {nodes:nodes.map(n=>n.id===child.id?{...n,direction:value}:n),links};
+ }
+ function canOpenEdge(ev,state){
+  return ev.button===0&&!ev.ctrlKey&&!ev.shiftKey&&!ev.metaKey&&!ev.altKey&&state.tool==='select'&&!state.space&&!state.editing&&!state.targeting&&!state.move&&!state.reconnect&&!state.chooseChild;
+ }
  let ui=null,observer=null;
  // View preferences belong to this browser, separate from synced essay edits.
  const zoomKey=id=>'style-first.map.zoom.'+id;
@@ -1633,9 +1663,9 @@ const ideaMap = (() => {
      <div class="direction-bar" role="group" aria-label="Direction of new links" hidden>
       <strong>New link</strong>${directionButtons}
      </div>
-     <div id="edgeEditor" popover="auto" role="group" aria-label="Edit link direction">
-      <strong>Edit connection</strong><div class="edge-pair"><span></span><b></b><span></span></div>
-      <div class="edge-choices">${directionButtons}</div><div class="edge-endpoints"><button type="button" data-reconnect="from">Change parent / source</button><button type="button" data-reconnect="to">Change child / target</button></div>
+     <div id="edgeEditor" popover="auto" role="group" aria-label="Change relationship between ideas">
+      <div class="edge-editor-heading"><strong>Change relationship</strong><button type="button" data-edge-close aria-label="Close relationship editor">×</button></div><div class="edge-pair"><span></span><b></b><span></span></div>
+      <div class="edge-choices">${directionButtons}</div><p class="edge-explanation" aria-live="polite"></p><div class="edge-endpoints"><button type="button" data-reconnect="from">Change parent / source</button><button type="button" data-reconnect="to">Change child / target</button></div>
      </div>
      <div class="group-strip" hidden>
       <strong role="status"></strong>
@@ -1678,12 +1708,13 @@ const ideaMap = (() => {
    const names=editor.querySelectorAll('.edge-pair span');
    names[0].textContent=e.a.n.text;names[1].textContent=e.b.n.text;
    editor.querySelector('.edge-pair b').textContent=value==='cause'?'←':value==='both'?'↔':'→';
-   const tips=['First idea leads to second','Second idea leads to first','Each idea leads to the other'];
-   editor.querySelectorAll('[data-direction]').forEach((button,i)=>button.title=tips[i]);
-   editor.showPopover();
+   const tips=['A leads to B (result)','B leads to A (cause)','A and B influence each other'];
+   editor.querySelectorAll('[data-direction]').forEach((button,i)=>{button.title=tips[i];button.setAttribute('aria-label',tips[i]);});
+   editor.querySelector('.edge-explanation').textContent='Current relationship: '+tips[['result','cause','both'].indexOf(value)] + '. Choose an arrow to change it.';
+   if(!editor.matches(':popover-open'))editor.showPopover();
    const x=Math.max(8,Math.min(innerWidth-editor.offsetWidth-8,event.clientX-editor.offsetWidth/2));
    const y=event.clientY+editor.offsetHeight+20<innerHeight?event.clientY+12:event.clientY-editor.offsetHeight-12;
-   editor.style.left=x+'px';editor.style.top=Math.max(8,y)+'px';
+   editor.style.left=x+'px';editor.style.top=Math.max(8,Math.min(innerHeight-editor.offsetHeight-8,y))+'px';
    e.line.classList.add('editing-edge');
    editor.querySelector('[aria-pressed=true]').focus({preventScroll:true});
   }
@@ -1698,9 +1729,8 @@ const ideaMap = (() => {
    editor.hidePopover();
    if(!e||directionOf(e)===value)return;
    const board=art(),nodes=read();
-   const change=entry=>entry===(e.link||e.b.n)?{...entry,direction:value}:entry;
-   if(e.link)board.links=board.links.map(change);
-   commit(e.link?nodes:nodes.map(change),ui.active,board);
+   const out=changeEdgeRelationship(nodes,board.links,{from:e.a.n.id,to:e.b.n.id,linkId:e.link?.id},value);
+   if(out)commit(out.nodes,ui.active,{...board,links:out.links});
    canvas.focus({preventScroll:true});
   }
   function beginReconnect(e,end){
@@ -2077,12 +2107,12 @@ const ideaMap = (() => {
      line.dataset.line=link.id;
     }
     if(link)include(a.x,Math.min(a.y-a.h/2,b.y-b.h/2)-27);
-    const hit=svg(q('.board-edges'),'path',{stroke:'transparent','stroke-width':18,'vector-effect':'non-scaling-stroke',class:link?'hit-link':'hit-branch'});
+    const hit=svg(q('.board-edges'),'path',{stroke:'transparent','stroke-width':28,'vector-effect':'non-scaling-stroke',class:link?'hit-link':'hit-branch'});
     if(link)hit.dataset.line=link.id;
     const e={a,b,line,link,hit,sources};
     markDirection(line,directionOf(e));
     hit.dataset.edge=paths.length;
-    svg(hit,'title',{}).textContent='Click to edit direction or reconnect either endpoint';
+    svg(hit,'title',{}).textContent='Click to change relationship: '+a.n.text+' / '+b.n.text;
     paths.push(e);
    }
    for(const b of cards){include(b.x,b.y,b.w/2,b.h/2);connect(boxes.get(b.n.parent),b);}
@@ -2334,6 +2364,7 @@ const ideaMap = (() => {
   lab.onclick=ev=>{
    const control=ev.target.closest('button');
    if(!control)return;
+   if(control.hasAttribute('data-edge-close')){editor.hidePopover();canvas.focus({preventScroll:true});return;}
    if(control.dataset.reconnect&&editingEdge)return beginReconnect(editingEdge,control.dataset.reconnect);
    if(control.dataset.direction){
     if(editor.contains(control))return editDirection(control.dataset.direction);
@@ -2541,7 +2572,10 @@ const ideaMap = (() => {
    const g=gesture={kind,pixel,p,node,id:ev.pointerId,cam:{...ui.camera},zoom:scale,explicitBox};
    if(kind==='box')g.keep=ev.shiftKey||ev.metaKey?(ui.group||[]):[];
    if(kind==='groupMove')g.starts=new Map(sourceBoxes().map(b=>[b.n.id,pin(b)]));
-   if(kind==='pan'&&ev.button===0&&!ui.space&&!editingNode()&&!ui.groupMode)g.edge=paths[ev.target.dataset.edge];
+   if((kind==='pan'||kind==='box')&&canOpenEdge(ev,{...ui,editing:editingNode()})){
+    const hit=ev.target.closest?.('[data-edge]');
+    if(hit)g.edge=paths[Number(hit.dataset.edge)];
+   }
    if(kind==='pen'||kind==='shape'){
     g.mark={id:ID(),kind:kind==='pen'?'pen':ui.shape,color:ui.color,width:ui.width,points:[p]};
     g.path=ink(g.mark);
@@ -2607,6 +2641,7 @@ const ideaMap = (() => {
    }
    g.preview?.forEach(el=>el.remove());
    const p=pin(coords(local(ev)));
+   if(g.edge&&!g.moved)return openEdge(g.edge,ev);
    if(g.kind==='box'){
     if(g.moved)return applyBox(g.selection);
     if(g.node&&ev.button===0)return toggleMember(g.node);
@@ -2616,7 +2651,6 @@ const ideaMap = (() => {
     if(g.moved){ui.tap=null;return commit(locked(),ui.active);}
     return;
    }
-   if(g.edge&&!g.moved)return openEdge(g.edge,ev);
    if(g.mark){
     if(g.kind==='shape'&&segment(p,g.p)*scale<4)return draw();
     const data=art();
